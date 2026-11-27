@@ -68,7 +68,7 @@ Dependencies point inward only: `api -> services -> pipeline/engines/advice -> d
 
 ---
 
-## 4. Design patterns (used only where they earn their place)
+##  4. Design patterns (used only where they earn their place)
 
 | Pattern                 | Where                                                                                                                                                                 | Purpose                                                              |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
