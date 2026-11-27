@@ -18,16 +18,16 @@ Free-tier terms for both providers change. Check the Bedrock console and the Gem
 
 ## 2. Tech stack
 
-| Layer | Choice | Why |
-|---|---|---|
-| Language | Python 3.12 | Team strength, best LLM SDK support |
-| API | FastAPI + Pydantic v2 | Typed schemas double as the I/O contract from `agent_io_spec.md` |
-| Database | SQLite | Zero ops, fits the per-session sandbox |
-| Frontend | React + Vite + Tailwind CSS, in its own `frontend/` folder | AI writes it and one teammate owns it. The build output is served by FastAPI, so there is still one URL. |
-| LLM | Behind `LLMGateway`: Gemini (free tier) and Bedrock, cheap fast model on both | Provider chain with fallback, see section 6 |
-| Tests | pytest | The four seeded scenarios are the acceptance tests |
-| Tooling | uv, ruff, mypy, Docker; Node and npm for the frontend only | One-command run for `replay` mode |
-| Deploy | One container on a small VM or App Runner | Single URL for judges |
+| Layer    | Choice                                                                        | Why                                                                                                      |
+| -------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Language | Python 3.12                                                                   | Team strength, best LLM SDK support                                                                      |
+| API      | FastAPI + Pydantic v2                                                         | Typed schemas double as the I/O contract from `agent_io_spec.md`                                         |
+| Database | SQLite                                                                        | Zero ops, fits the per-session sandbox                                                                   |
+| Frontend | React + Vite + Tailwind CSS, in its own `frontend/` folder                    | AI writes it and one teammate owns it. The build output is served by FastAPI, so there is still one URL. |
+| LLM      | Behind `LLMGateway`: Gemini (free tier) and Bedrock, cheap fast model on both | Provider chain with fallback, see section 6                                                              |
+| Tests    | pytest                                                                        | The four seeded scenarios are the acceptance tests                                                       |
+| Tooling  | uv, ruff, mypy, Docker; Node and npm for the frontend only                    | One-command run for `replay` mode                                                                        |
+| Deploy   | One container on a small VM or App Runner                                     | Single URL for judges                                                                                    |
 
 **Frontend notes:**
 
@@ -66,16 +66,16 @@ Dependencies point inward only: `api -> services -> pipeline/engines -> domain/r
 
 ---
 
-## 4. Design patterns (used only where they earn their place)
+##  4. Design patterns (used only where they earn their place)
 
-| Pattern | Where | Purpose |
-|---|---|---|
-| Chain of Responsibility | Router -> User memory -> Evidence -> Decision -> Guard | Early exits. Each handler finalizes the transaction or passes it on. |
-| Strategy | `DecisionEngine` implementations: `LiveEngine`, `ReplayEngine`, `RulesEngine`. Also `LLMProvider`: `GeminiProvider`, `BedrockProvider` | Run modes and providers are swaps, not scattered `if`s |
-| Factory (simple) | `build_engine(RUN_MODE)` | One place reads the env var |
-| Builder | `EvidenceBundleBuilder` | Bundle has many optional parts |
-| Facade | `LabelingService` | Routes call one method and do not know the pipeline order |
-| Proxy / Decorator | Cache, daily budget cap, retry around the LLM provider | Cross-cutting concerns stay out of decision code |
+| Pattern                 | Where                                                                                                                                  | Purpose                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Chain of Responsibility | Router -> User memory -> Evidence -> Decision -> Guard                                                                                 | Early exits. Each handler finalizes the transaction or passes it on. |
+| Strategy                | `DecisionEngine` implementations: `LiveEngine`, `ReplayEngine`, `RulesEngine`. Also `LLMProvider`: `GeminiProvider`, `BedrockProvider` | Run modes and providers are swaps, not scattered `if`s               |
+| Factory (simple)        | `build_engine(RUN_MODE)`                                                                                                               | One place reads the env var                                          |
+| Builder                 | `EvidenceBundleBuilder`                                                                                                                | Bundle has many optional parts                                       |
+| Facade                  | `LabelingService`                                                                                                                      | Routes call one method and do not know the pipeline order            |
+| Proxy / Decorator       | Cache, daily budget cap, retry around the LLM provider                                                                                 | Cross-cutting concerns stay out of decision code                     |
 
 **Deferred until after open item 8.1:** Observer (the `on_labeled(transaction)` hook) and Null Object (a no-op listener). Nothing subscribes to the hook until the Phase 2 budget engine, so neither is built in the core. Add both together when Phase 2 starts.
 
@@ -131,6 +131,7 @@ Source: behavioral guidelines derived from [Andrej Karpathy's observations](http
 **Don't assume. Don't hide confusion. Surface tradeoffs.**
 
 Before implementing:
+
 - State your assumptions explicitly. If uncertain, ask.
 - If multiple interpretations exist, present them. Don't pick silently.
 - If a simpler approach exists, say so. Push back when warranted.
@@ -153,12 +154,14 @@ Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, sim
 **Touch only what you must. Clean up only your own mess.**
 
 When editing existing code:
+
 - Don't "improve" adjacent code, comments, or formatting.
 - Don't refactor things that aren't broken.
 - Match existing style, even if you'd do it differently.
 - If you notice unrelated dead code, mention it. Don't delete it.
 
 When your changes create orphans:
+
 - Remove imports, variables and functions that YOUR changes made unused.
 - Don't remove pre-existing dead code unless asked.
 
@@ -169,6 +172,7 @@ The test: every changed line should trace directly to the user's request.
 **Define success criteria. Loop until verified.**
 
 Transform tasks into verifiable goals:
+
 - "Add validation" becomes "Write tests for invalid inputs, then make them pass"
 - "Fix the bug" becomes "Write a test that reproduces it, then make it pass"
 - "Refactor X" becomes "Ensure tests pass before and after"
@@ -213,15 +217,15 @@ cache (by bundle hash) -> daily budget cap -> provider chain -> rules fallback
 
 ## 7. How open item 8.1 affects the design
 
-| | Option 1: single call | Option 2: tool call | Option 3: agent picks action |
-|---|---|---|---|
-| LLM calls per transaction | 1 | 1 to 2 | 1 |
-| Free-tier pressure | Lowest | Highest, up to double | Same as option 1 |
-| New code | None | Tool registry, loop with max iterations | `proposed_action` field, guard mapping |
-| Policy guard | Maps score to state | Same | Caps or overrides the model's action |
-| Side panel | Bundle, reason, clues | Adds tool-call trace | Adds proposed vs final action |
-| Testing | Easiest | Needs loop and failure tests | Needs action-validity tests |
-| "Agent" claim | Weak: call it "AI decision step" | Accurate | Accurate, closest to original framing |
+|                           | Option 1: single call            | Option 2: tool call                     | Option 3: agent picks action           |
+| ------------------------- | -------------------------------- | --------------------------------------- | -------------------------------------- |
+| LLM calls per transaction | 1                                | 1 to 2                                  | 1                                      |
+| Free-tier pressure        | Lowest                           | Highest, up to double                   | Same as option 1                       |
+| New code                  | None                             | Tool registry, loop with max iterations | `proposed_action` field, guard mapping |
+| Policy guard              | Maps score to state              | Same                                    | Caps or overrides the model's action   |
+| Side panel                | Bundle, reason, clues            | Adds tool-call trace                    | Adds proposed vs final action          |
+| Testing                   | Easiest                          | Needs loop and failure tests            | Needs action-validity tests            |
+| "Agent" claim             | Weak: call it "AI decision step" | Accurate                                | Accurate, closest to original framing  |
 
 Seams that keep every option open:
 
@@ -236,9 +240,9 @@ Whichever option is chosen, the naming in slides and README must match what the 
 
 ## 8. Run modes
 
-| Mode | Used by | AI step |
-|---|---|---|
-| `live` | Hosted demo | Real LLM via `LLMGateway` |
+| Mode     | Used by                       | AI step                                                                  |
+| -------- | ----------------------------- | ------------------------------------------------------------------------ |
+| `live`   | Hosted demo                   | Real LLM via `LLMGateway`                                                |
 | `replay` | Judge running the zip locally | Precomputed outputs for seeded scenarios, `RulesEngine` for custom input |
 
 Selected by one env var, `RUN_MODE`. Never put an API key in the zip. The README states plainly that custom transactions in `replay` use the rules fallback, not the LLM.
@@ -247,17 +251,17 @@ Selected by one env var, `RUN_MODE`. Never put an API key in the zip. The README
 
 ## 9. Configuration (all in `config.py`, overridable by env)
 
-| Key | Draft value |
-|---|---|
-| `RUN_MODE` | `live` or `replay` |
-| `LLM_PROVIDER_ORDER` | `gemini,bedrock` |
-| `GEMINI_MODEL`, `BEDROCK_MODEL_ID` | set after checking the account |
-| `LLM_DAILY_CALL_CAP` | set from the real free-tier limit |
-| `SCORE_HIGH`, `SCORE_MEDIUM` | 0.80, 0.50 |
-| `MIN_SENDERS_HIGH` | 15 |
-| `MIN_AGREEMENT_HIGH` | 0.60 |
+| Key                                                | Draft value                            |
+| -------------------------------------------------- | -------------------------------------- |
+| `RUN_MODE`                                         | `live` or `replay`                     |
+| `LLM_PROVIDER_ORDER`                               | `gemini,bedrock`                       |
+| `GEMINI_MODEL`, `BEDROCK_MODEL_ID`                 | set after checking the account         |
+| `LLM_DAILY_CALL_CAP`                               | set from the real free-tier limit      |
+| `SCORE_HIGH`, `SCORE_MEDIUM`                       | 0.80, 0.50                             |
+| `MIN_SENDERS_HIGH`                                 | 15                                     |
+| `MIN_AGREEMENT_HIGH`                               | 0.60                                   |
 | `PROMOTION_MIN_SENDERS`, `PROMOTION_MIN_AGREEMENT` | lowered for the demo, stated in README |
-| `UNCLASSIFIED_AGING_DAYS` | N, to be decided |
+| `UNCLASSIFIED_AGING_DAYS`                          | N, to be decided                       |
 
 ---
 
@@ -297,38 +301,38 @@ Not stubbed on purpose: the `on_labeled` hook and Null Object (deferred, section
 
 ### 12.1 Models (in `domain/models.py`, no I/O)
 
-| Model | Holds | Source |
-|---|---|---|
-| `TransactionIn` | Raw transaction JSON | `agent_context.md` section 5 |
-| `EvidenceBundle` | Clues built by code | `agent_io_spec.md` section 2 |
-| `CrowdStats` | `distinct_senders`, `label_distribution`, `typical_amount_range`, `peak_hours`, `message_keywords` | `agent_io_spec.md` section 2 |
-| `Decision` | Category, confidence, score, action, reason, `clues_used`, alternatives, buttons, optional `tool_trace` and `proposed_action` | `agent_io_spec.md` section 3 |
-| `LabeledTransaction` | Transaction, final state, final category, `Decision` | `states.py` for the four states |
-| `TransactionDetailOut` | `LabeledTransaction` plus its `EvidenceBundle` (side panel) | New |
-| `PendingItemOut` | Unclassified transaction, `suggested_buttons`, receiver sender count | New |
-| `CategoryTotalOut` | Category, total amount, count | New |
-| `ScenarioOut` | Scenario id, title, description, sample transaction | New |
-| `LabelIn` | `transaction_id`, `category` (a tap) | New |
-| `AgingIn` | `days` (demo fast-forward) | New |
-| `HealthOut` | Status, `run_mode` | New |
-| `PipelineContext` | Internal: session id, transaction, bundle, decision, result | New, never sent to the UI |
+| Model                  | Holds                                                                                                                         | Source                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `TransactionIn`        | Raw transaction JSON                                                                                                          | `agent_context.md` section 5    |
+| `EvidenceBundle`       | Clues built by code                                                                                                           | `agent_io_spec.md` section 2    |
+| `CrowdStats`           | `distinct_senders`, `label_distribution`, `typical_amount_range`, `peak_hours`, `message_keywords`                            | `agent_io_spec.md` section 2    |
+| `Decision`             | Category, confidence, score, action, reason, `clues_used`, alternatives, buttons, optional `tool_trace` and `proposed_action` | `agent_io_spec.md` section 3    |
+| `LabeledTransaction`   | Transaction, final state, final category, `Decision`                                                                          | `states.py` for the four states |
+| `TransactionDetailOut` | `LabeledTransaction` plus its `EvidenceBundle` (side panel)                                                                   | New                             |
+| `PendingItemOut`       | Unclassified transaction, `suggested_buttons`, receiver sender count                                                          | New                             |
+| `CategoryTotalOut`     | Category, total amount, count                                                                                                 | New                             |
+| `ScenarioOut`          | Scenario id, title, description, sample transaction                                                                           | New                             |
+| `LabelIn`              | `transaction_id`, `category` (a tap)                                                                                          | New                             |
+| `AgingIn`              | `days` (demo fast-forward)                                                                                                    | New                             |
+| `HealthOut`            | Status, `run_mode`                                                                                                            | New                             |
+| `PipelineContext`      | Internal: session id, transaction, bundle, decision, result                                                                   | New, never sent to the UI       |
 
 ### 12.2 Routes (in `api/routes.py`)
 
-| Method | Path | Handler | Calls | Purpose |
-|---|---|---|---|---|
-| GET | `/health` | `health` | none | Status and `run_mode` |
-| GET | `/categories` | `list_categories` | none | Category list from the enum |
-| GET | `/scenarios` | `list_scenarios` | `LabelingService.list_scenarios` | Four preset scenario buttons |
-| POST | `/scenarios/{scenario_id}/run` | `run_scenario` | `LabelingService.run_scenario` | Run a preset |
-| POST | `/transactions` | `submit_transaction` | `LabelingService.label_transaction` | Custom form submit |
-| GET | `/transactions` | `list_transactions` | `LabelingService.list_transactions` | Feed for this session |
-| GET | `/transactions/{transaction_id}` | `get_transaction_detail` | `LabelingService.get_transaction_detail` | Side panel: bundle, reason, clues |
-| GET | `/pending` | `list_pending` | `LabelingService.list_pending` | "Review later" batch, most senders first |
-| POST | `/labels` | `submit_label` | `LabelingService.apply_user_label` | User tap |
-| GET | `/summary` | `spending_summary` | `LabelingService.spending_summary` | Running total per category |
-| POST | `/aging/fast-forward` | `fast_forward_aging` | `LabelingService.age_unclassified` | Demo button, moves old items to Other |
-| POST | `/reset` | `reset_session` | `LabelingService.reset_session` | Delete this session's data |
+| Method | Path                             | Handler                  | Calls                                    | Purpose                                  |
+| ------ | -------------------------------- | ------------------------ | ---------------------------------------- | ---------------------------------------- |
+| GET    | `/health`                        | `health`                 | none                                     | Status and `run_mode`                    |
+| GET    | `/categories`                    | `list_categories`        | none                                     | Category list from the enum              |
+| GET    | `/scenarios`                     | `list_scenarios`         | `LabelingService.list_scenarios`         | Four preset scenario buttons             |
+| POST   | `/scenarios/{scenario_id}/run`   | `run_scenario`           | `LabelingService.run_scenario`           | Run a preset                             |
+| POST   | `/transactions`                  | `submit_transaction`     | `LabelingService.label_transaction`      | Custom form submit                       |
+| GET    | `/transactions`                  | `list_transactions`      | `LabelingService.list_transactions`      | Feed for this session                    |
+| GET    | `/transactions/{transaction_id}` | `get_transaction_detail` | `LabelingService.get_transaction_detail` | Side panel: bundle, reason, clues        |
+| GET    | `/pending`                       | `list_pending`           | `LabelingService.list_pending`           | "Review later" batch, most senders first |
+| POST   | `/labels`                        | `submit_label`           | `LabelingService.apply_user_label`       | User tap                                 |
+| GET    | `/summary`                       | `spending_summary`       | `LabelingService.spending_summary`       | Running total per category               |
+| POST   | `/aging/fast-forward`            | `fast_forward_aging`     | `LabelingService.age_unclassified`       | Demo button, moves old items to Other    |
+| POST   | `/reset`                         | `reset_session`          | `LabelingService.reset_session`          | Delete this session's data               |
 
 Session: a cookie holds `session_id`. `get_session_id` creates it on the first request.
 
