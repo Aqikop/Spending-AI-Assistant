@@ -239,16 +239,23 @@ The buttons are the top candidates, not all 10 labels, so the tap is quick. `cat
 
 ### State mapping
 
-| `action`       | Stored state   | Notes                                                                                                                 |
-| -------------- | -------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `AUTO_LABELED` | `AUTO_LABELED` | `is_suggested = false`                                                                                                |
-| `SUGGESTED`    | `AUTO_LABELED` | `is_suggested = true`, shown as editable. A user edit becomes `USER_LABELED`                                          |
-| `UNCLASSIFIED` | `UNCLASSIFIED` | Ask later, in a batch sorted by receivers with the most senders. A tap becomes `USER_LABELED`                         |
-| AUTO_LABELED   | UNCLASSIFIED   | Aging after N days, items get category Other and `is_suggested = true`. A user edit then makes them `USER_LABELED` \| |
+| `action`       | Stored state   | Notes                                                                                         |
+| -------------- | -------------- | --------------------------------------------------------------------------------------------- |
+| `AUTO_LABELED` | `AUTO_LABELED` | `is_suggested = false`                                                                        |
+| `SUGGESTED`    | `AUTO_LABELED` | `is_suggested = true`, shown as editable. A user edit becomes `USER_LABELED`                  |
+| `UNCLASSIFIED` | `UNCLASSIFIED` | Ask later, in a batch sorted by receivers with the most senders. A tap becomes `USER_LABELED` |
 
 `SUGGESTED` is a display action, not a stored state. Storage uses the flag `is_suggested` on `LabeledTransaction`.
 
 The old "budget check" step is **out of scope**. Labeled transactions are read by the advice flow (Flow 2) with a query. Unclassified items count under Other in the advice table, with a note.
+
+### State changes after the first save
+
+| From           | To             | When                       | Notes                                                                             |
+| -------------- | -------------- | -------------------------- | --------------------------------------------------------------------------------- |
+| `UNCLASSIFIED` | `USER_LABELED` | The user taps a category   | Saved to user memory                                                              |
+| `UNCLASSIFIED` | `AUTO_LABELED` | Aging, after N days        | Category `Other`, `is_suggested = true`. A user edit then makes it `USER_LABELED` |
+| `AUTO_LABELED` | `USER_LABELED` | The user confirms or edits | `is_suggested` becomes `false`                        |
 
 ---
 

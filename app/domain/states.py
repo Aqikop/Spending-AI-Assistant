@@ -28,7 +28,7 @@ class Confidence(StrEnum):
 class Source(StrEnum):
     LOOKUP = "lookup"
     MEMORY = "memory"
-    AI = "ai"
+    AI = "AI"
     USER = "user"
 
 
