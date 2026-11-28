@@ -14,7 +14,7 @@ Simulated data only. Every name, account number and merchant here is invented fo
 - Per-session memory = every USER_LABELED transaction's receiver (3 rows)
 - The seed crowd data describes OTHER senders. A user's tap adds one sender with one label (see promotion below)
 - Channels used: MOMO_MERCHANT, VIETQR_MERCHANT, VIETQR_P2P
-- Aging demo, with UNCLASSIFIED_AGING_DAYS = 7: unclassified items are 13, 5 and 1 days old, so fast-forward 0 ages 1 item, 3 ages 2, 7 ages all 3. An aged item gets category `Other` and stays UNCLASSIFIED
+- Aging demo, with UNCLASSIFIED_AGING_DAYS = 7: unclassified items are 13, 5 and 1 days old, so fast-forward 0 ages 1 item, 3 ages 2, 7 ages all 3. An aged item gets category `Other`, moves to AUTO_LABELED with `is_suggested = true` (a suggestion the user can still change) and leaves the pending list
 
 ## Decisions this seed follows
 - Established receivers are 90%+ labeled and the clear scenario has 71% of all 38 senders on Food & Drink, so the guard rule "agreement >= 60% of all distinct senders" can be met. Weak and new receivers have many unlabeled senders on purpose
