@@ -24,7 +24,7 @@ import type {
   AuthSession,
   Category,
   LabeledTransaction,
-  VoucherOut,
+  VoucherDisplay,
 } from './types/domain';
 
 export function App() {
@@ -32,7 +32,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [transactions, setTransactions] = useState<LabeledTransaction[]>([]);
   const [adviceData, setAdviceData] = useState<AdviceResponse | null>(null);
-  const [allVouchers, setAllVouchers] = useState<VoucherOut[]>([]);
+  const [allVouchers, setAllVouchers] = useState<VoucherDisplay[]>([]);
   const [selectedTx, setSelectedTx] = useState<LabeledTransaction | null>(null);
   const [homeSearch, setHomeSearch] = useState('');
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -51,11 +51,11 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const loadWorkspaceData = useCallback(async (userId: string) => {
+  const loadWorkspaceData = useCallback(async () => {
     const [txs, vouchers, advice] = await Promise.all([
       listTransactions(),
       listVouchers(),
-      getSpendingAdvice(userId, false),
+      getSpendingAdvice(false),
     ]);
     setTransactions(txs);
     setAllVouchers(vouchers);
@@ -66,7 +66,7 @@ export function App() {
     const auth = await loginUser(phone, password);
     setSession(auth);
     setActiveTab('home');
-    await loadWorkspaceData(auth.user.user_id);
+    await loadWorkspaceData();
   }
 
   async function handleSignOut() {
@@ -83,10 +83,13 @@ export function App() {
       setTransactions(updated);
       const refreshedItem =
         updated.find((t) => t.transaction.transaction_id === transactionId) ?? null;
-      setSelectedTx((prev) =>
-        prev && prev.transaction.transaction_id === transactionId ? refreshedItem : prev,
-      );
-      const nextAdvice = await getSpendingAdvice(session.user.user_id, false);
+      setSelectedTx((prev) => {
+        if (prev && prev.transaction.transaction_id === transactionId) {
+          return refreshedItem;
+        }
+        return prev;
+      });
+      const nextAdvice = await getSpendingAdvice(false);
       setAdviceData(nextAdvice);
       showToast(`Saved as "${category}" · Remembered for future payments`);
     } finally {
@@ -98,7 +101,7 @@ export function App() {
     if (!session) return;
     setLoadingAdvice(true);
     try {
-      const nextAdvice = await getSpendingAdvice(session.user.user_id, true);
+      const nextAdvice = await getSpendingAdvice(true);
       setAdviceData(nextAdvice);
       showToast('AI spending advice updated');
     } finally {
@@ -114,7 +117,7 @@ export function App() {
       setTransactions(resetTxs);
       setSelectedTx(null);
       setClaimedVouchers(new Set());
-      const nextAdvice = await getSpendingAdvice(session.user.user_id, false);
+      const nextAdvice = await getSpendingAdvice(false);
       setAdviceData(nextAdvice);
       showToast('Demo session reset to initial November data');
     } finally {
