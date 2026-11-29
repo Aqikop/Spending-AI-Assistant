@@ -5,6 +5,8 @@ import tailwindcss from '@tailwindcss/vite';
 const BACKEND_ROUTES = [
   '/health',
   '/categories',
+  '/merchants',
+  '/mcc',
   '/scenarios',
   '/transactions',
   '/pending',
