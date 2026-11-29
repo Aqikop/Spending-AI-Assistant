@@ -17,11 +17,11 @@ from app.repositories.crowd import CrowdRepo
 from app.repositories.db import get_conn
 from app.repositories.memory import MemoryRepo
 from app.repositories.merchants import MerchantRepo
+from app.repositories.seed import new_session
 from app.repositories.transactions import TransactionRepo
 from app.repositories.users import UserRepo
 from app.repositories.vouchers import VoucherRepo
 from scripts.seed import seed_database
-from tests.unit.test_seed import new_session
 
 CLEAR = "BANK_970436_0123456789"  # 38 senders, 71% Food & Drink
 COLD_START = "BANK_970441_0911222333"  # no crowd row
@@ -76,7 +76,6 @@ def test_saved_confidence_matches_the_hand_written_seed(db: Path) -> None:
     with get_conn(db) as conn:
         expected = {r[0]: r[1] for r in conn.execute(sql, ("a",))}
     items = repo.list("a")
-    repo.delete_session("b")
     for item in items:
         repo.save("b", item)
     with get_conn(db) as conn:
@@ -98,23 +97,6 @@ def test_sessions_never_see_each_others_data(db: Path) -> None:
     stats_b = crowd.get_stats("b", CLEAR)
     assert stats_b is not None and stats_b.distinct_senders == 38
     assert users.get_profile("b").monthly_income == 8_000_000
-
-
-def test_delete_session_removes_only_that_session(db: Path) -> None:
-    repos = (TransactionRepo(db), MemoryRepo(db), CrowdRepo(db), UserRepo(db))
-    MemoryRepo(db).set_label("a", "R1", Category.FOOD_DRINK)
-    CrowdRepo(db).add_tap("a", CLEAR, "USER_001", Category.FOOD_DRINK)
-    for repo in repos:
-        repo.delete_session("a")
-    with get_conn(db) as conn:
-        for table in ("transactions", "user_memory", "crowd_overlay", "profiles"):
-            sql = f"SELECT COUNT(*) FROM {table} WHERE session_id = ?"
-            assert conn.execute(sql, ("a",)).fetchone()[0] == 0
-    assert len(TransactionRepo(db).list("b")) == 63
-    assert UserRepo(db).get_profile("b").display_name
-    with get_conn(db) as conn:  # b keeps the 3 memory rows copied from the demo history
-        sql = "SELECT COUNT(*) FROM user_memory WHERE session_id = 'b'"
-        assert conn.execute(sql).fetchone()[0] == 3
 
 
 def test_memory_holds_the_user_labeled_receivers_and_replaces(db: Path) -> None:
@@ -140,9 +122,6 @@ def test_crowd_stats_are_seed_plus_this_sessions_taps(db: Path) -> None:
     after = crowd.get_stats("a", CLEAR)
     assert after is not None and after.distinct_senders == 39
     assert after.label_distribution[Category.FOOD_DRINK] == pytest.approx(28 / 39, abs=0.01)
-
-    crowd.delete_session("a")
-    assert crowd.get_stats("a", CLEAR) == base
 
 
 def test_receiver_nobody_has_paid_has_no_stats(db: Path) -> None:
