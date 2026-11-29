@@ -24,7 +24,8 @@ if TYPE_CHECKING:
     from app.pipeline.chain import Handler
     from app.repositories.crowd import CrowdRepo
     from app.repositories.memory import MemoryRepo
-    from app.repositories.seed import SeedRepo
+    from app.repositories.scenarios import ScenarioRepo
+    from app.repositories.sessions import SessionRepo
     from app.repositories.transactions import TransactionRepo
     from app.repositories.users import UserRepo
 
@@ -37,20 +38,22 @@ class LabelingService:
         memory: MemoryRepo,
         crowd: CrowdRepo,
         users: UserRepo,
-        seed: SeedRepo,
+        sessions: SessionRepo,
+        scenarios: ScenarioRepo,
     ) -> None:
         self._handlers = handlers
         self._transactions = transactions
         self._memory = memory
         self._crowd = crowd
         self._users = users
-        self._seed = seed
+        self._sessions = sessions
+        self._scenarios = scenarios
 
     def list_scenarios(self) -> list[ScenarioOut]:
-        return self._seed.list_scenarios()
+        return self._scenarios.list_all()
 
     def run_scenario(self, session_id: str, scenario_id: str) -> LabeledTransaction:
-        scenario = self._seed.get_scenario(scenario_id)
+        scenario = self._scenarios.get(scenario_id)
         if scenario is None:
             raise NotFoundError(f"unknown scenario {scenario_id!r}")
         txn = scenario.transaction  # fresh id each run, so the button can be pressed again
@@ -59,14 +62,15 @@ class LabelingService:
         return self.label_transaction(session_id, txn)
 
     def label_transaction(self, session_id: str, txn: TransactionIn) -> LabeledTransaction:
-        """Run the chain. Raises AIUnavailableError or AIRequiredError, and saves nothing then.
+        """Run the chain. Raises AIUnavailableError, AIRequiredError or ChainIncompleteError,
+        and saves nothing then.
 
         Nothing is saved on error because the save comes after the chain returns.
         """
-        ctx = run_chain(PipelineContext(session_id=session_id, transaction=txn), self._handlers)
-        assert ctx.result is not None  # run_chain raises instead of returning without a result
-        self._transactions.save(session_id, ctx.result, ctx.bundle)
-        return ctx.result
+        ctx = PipelineContext(session_id=session_id, transaction=txn)
+        result = run_chain(ctx, self._handlers)  # handlers fill ctx in place, so ctx.bundle is set
+        self._transactions.save(session_id, result, ctx.bundle)
+        return result
 
     def list_transactions(self, session_id: str) -> list[LabeledTransaction]:
         return self._transactions.list(session_id)
@@ -87,7 +91,7 @@ class LabelingService:
     def spending_summary(self, session_id: str) -> list[CategoryTotalOut]:
         """Totals per category for the month of demo_today. An UNCLASSIFIED item has no category
         yet, so it is not counted until aging gives it Other."""
-        today = self._seed.demo_today()
+        today = self._scenarios.demo_today()
         totals: Counter[Category] = Counter()
         counts: Counter[Category] = Counter()
         for item in self._transactions.list(session_id):
@@ -104,4 +108,5 @@ class LabelingService:
         raise NotImplementedError("WP6")
 
     def reset_session(self, session_id: str) -> None:
-        self._seed.reset_session(session_id)
+        self._sessions.delete(session_id)
+        self._sessions.ensure(session_id)  # reset = delete, then reload the demo month
