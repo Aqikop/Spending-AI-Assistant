@@ -53,7 +53,3 @@ class CrowdRepo:
                 "(session_id, receiver_id, sender_id, category) VALUES (?, ?, ?, ?)",
                 (session_id, receiver_id, sender_id, category.value),
             )
-
-    def delete_session(self, session_id: str) -> None:
-        with get_conn(self._db) as conn:
-            conn.execute("DELETE FROM crowd_overlay WHERE session_id = ?", (session_id,))

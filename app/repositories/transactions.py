@@ -100,10 +100,6 @@ class TransactionRepo:
     def list_unclassified(self, session_id: str) -> Items:
         return self._fetch(session_id, "AND state = ?", State.UNCLASSIFIED.value)
 
-    def delete_session(self, session_id: str) -> None:
-        with get_conn(self._db) as conn:
-            conn.execute("DELETE FROM transactions WHERE session_id = ?", (session_id,))
-
     def _fetch(self, session_id: str, where: str = "", *args: Any) -> Items:
         """Newest first, which is the feed order."""
         sql = (

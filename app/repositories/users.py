@@ -29,7 +29,3 @@ class UserRepo:
                 (monthly_income, session_id),
             )
         return self.get_profile(session_id)  # raises KeyError for an unknown session
-
-    def delete_session(self, session_id: str) -> None:
-        with get_conn(self._db) as conn:
-            conn.execute("DELETE FROM profiles WHERE session_id = ?", (session_id,))
