@@ -4,25 +4,26 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 import pytest
 
+from app.config import get_settings
 from app.domain.categories import Category
-from app.domain.errors import AIRequiredError, AIUnavailableError, NotFoundError
+from app.domain.errors import AIUnavailableError, NotFoundError
 from app.domain.models import LabeledTransaction, PipelineContext
 from app.domain.states import Source, State
-from app.pipeline.chain import Handler
-from app.pipeline.memory import UserMemoryHandler
-from app.pipeline.router import RouterHandler
+from app.pipeline.chain import ChainIncompleteError, Handler, build_chain
 from app.repositories.crowd import CrowdRepo
 from app.repositories.memory import MemoryRepo
 from app.repositories.merchants import MerchantRepo
-from app.repositories.seed import SeedRepo
+from app.repositories.scenarios import ScenarioRepo
+from app.repositories.sessions import SessionRepo
 from app.repositories.transactions import TransactionRepo
 from app.repositories.users import UserRepo
 from app.services.labeling_service import LabelingService
-from scripts.seed import SEED_DIR
+from scripts.validate_seed import SEED_DIR
 from tests.unit.factories import make_txn
 
 
@@ -35,19 +36,20 @@ class LabelsEverythingTransport:
     def handle(self, ctx: PipelineContext) -> PipelineContext:
         ctx.result = LabeledTransaction(
             transaction=ctx.transaction, state=State.AUTO_LABELED,
-            category=Category.TRANSPORT, source=Source.AI,
+            category=Category.TRANSPORT, source=Source.LOOKUP,
         )
         return ctx
 
 
 def build(db: Path, handlers: list[Handler] | None = None) -> LabelingService:
-    memory = MemoryRepo(db)
-    chain: list[Handler] = handlers if handlers is not None else [
-        RouterHandler(MerchantRepo(db)), UserMemoryHandler(memory)]
-    SeedRepo(db).ensure_session("a")
-    SeedRepo(db).ensure_session("b")
+    memory, crowd = MemoryRepo(db), CrowdRepo(db)
+    chain = handlers if handlers is not None else build_chain(
+        get_settings(), None, None, MerchantRepo(db), memory, crowd)
+    SessionRepo(db).ensure("a")
+    SessionRepo(db).ensure("b")
     return LabelingService(
-        chain, TransactionRepo(db), memory, CrowdRepo(db), UserRepo(db), SeedRepo(db))
+        chain, TransactionRepo(db), memory, crowd, UserRepo(db),
+        SessionRepo(db), ScenarioRepo(db))
 
 
 def test_merchant_id_is_a_lookup_exit_and_is_saved(seeded: Path) -> None:
@@ -74,9 +76,9 @@ def test_saved_label_exits_at_memory(seeded: Path) -> None:
     assert out.category is MemoryRepo(seeded).get_label("a", receiver)
 
 
-def test_no_lookup_and_no_memory_means_ai_required_and_nothing_saved(seeded: Path) -> None:
+def test_no_lookup_and_no_memory_ends_the_m1_chain_and_nothing_is_saved(seeded: Path) -> None:
     service = build(seeded)
-    with pytest.raises(AIRequiredError):
+    with pytest.raises(ChainIncompleteError):  # becomes the AI handlers' job in M2
         service.label_transaction("a", make_txn("T1"))
     assert len(service.list_transactions("a")) == 63
 
@@ -128,6 +130,10 @@ def test_summary_is_this_month_by_category_and_skips_unclassified(seeded: Path) 
     service.label_transaction(
         "a", make_txn("T1", merchant_id="MM_COMTAM_99", timestamp="2026-12-02T10:00:00+07:00"))
     assert service.spending_summary("a") == got
+
+
+def test_demo_today_is_the_fixed_clock(seeded: Path) -> None:
+    assert ScenarioRepo(seeded).demo_today() == date(2026, 11, 25)
 
 
 def test_reset_session_restores_the_demo_month(seeded: Path) -> None:

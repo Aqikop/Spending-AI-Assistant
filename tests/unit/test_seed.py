@@ -10,10 +10,28 @@ from pathlib import Path
 import pytest
 
 from app.repositories.db import get_conn, init_schema
-from app.repositories.seed import new_session
-from scripts.seed import SEED_DIR, SeedError, seed_database
+from scripts.seed import SeedError, seed_database
+from scripts.validate_seed import SEED_DIR
 
 PER_SESSION = ("profiles", "transactions", "user_memory", "crowd_overlay")
+TXN_COLS = (
+    "transaction_id, timestamp, amount, channel, receiver_id, transaction_json, state, "
+    "category, is_suggested, source, confidence, decision_json, bundle_json"
+)
+
+
+def new_session(conn: sqlite3.Connection, sid: str) -> None:
+    """Reference copy of what ensure_session must do: demo history, profile, memory."""
+    conn.execute("INSERT INTO sessions (session_id) VALUES (?)", (sid,))
+    conn.execute(
+        "INSERT INTO profiles SELECT ?, user_id, display_name, monthly_income FROM demo_user",
+        (sid,))
+    conn.execute(
+        f"INSERT INTO transactions (session_id, {TXN_COLS}) "
+        f"SELECT ?, {TXN_COLS} FROM demo_transactions", (sid,))
+    conn.execute(  # latest USER_LABELED row per receiver wins
+        "INSERT OR REPLACE INTO user_memory SELECT ?, receiver_id, category FROM demo_transactions "
+        "WHERE state = 'USER_LABELED' ORDER BY timestamp", (sid,))
 
 
 def count(conn: sqlite3.Connection, table: str, sid: str | None = None) -> int:
@@ -91,26 +109,3 @@ def test_schema_version_mismatch_is_a_clear_error(tmp_path: Path) -> None:
         conn.execute("PRAGMA user_version = 99")
     with get_conn(db) as conn, pytest.raises(RuntimeError, match="Delete the database file"):
         init_schema(conn)
-
-
-def test_seed_rejects_a_source_that_is_not_a_domain_enum_value(tmp_path: Path) -> None:
-    bad = tmp_path / "seed"
-    shutil.copytree(SEED_DIR, bad)
-    rows = json.loads((bad / "demo_transactions.json").read_text(encoding="utf-8"))
-    rows[0]["source"] = "ai"  # the enum value is "AI"; any other case must be rejected
-    (bad / "demo_transactions.json").write_text(json.dumps(rows), encoding="utf-8")
-    db = tmp_path / "t.db"
-    with pytest.raises(SeedError, match="source 'ai'"):
-        seed_database(seed_dir=bad, db_path=db)
-    assert not db.exists()
-
-
-def test_seed_loads_into_the_domain_models() -> None:
-    """Needs pydantic. Every demo row and scenario must fit A's models, so a drift in field
-    names or enum values fails here and not when a repository first reads the row."""
-    from app.domain.models import LabeledTransaction, TransactionIn
-
-    for row in json.loads((SEED_DIR / "demo_transactions.json").read_text(encoding="utf-8")):
-        LabeledTransaction.model_validate(row)
-    for s in json.loads((SEED_DIR / "scenarios.json").read_text(encoding="utf-8")):
-        TransactionIn.model_validate(s["transaction"])

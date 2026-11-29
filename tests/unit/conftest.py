@@ -1,16 +1,18 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
-from scripts.seed import seed_database
+from app.config import get_settings
 
 
 @pytest.fixture
-def seeded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A seeded database with no sessions. DB_PATH points at it, so default repos use it too."""
-    path = tmp_path / "t.db"
-    seed_database(db_path=path)
-    monkeypatch.setenv("DB_PATH", str(path))
-    return path
+def seeded(db: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    """The seeded `db` from tests/conftest.py, made the default database too (DB_PATH), for
+    code that builds its repositories without a path, such as the API dependencies."""
+    monkeypatch.setenv("DB_PATH", str(db))
+    get_settings.cache_clear()
+    yield db
+    get_settings.cache_clear()

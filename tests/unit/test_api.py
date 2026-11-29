@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.deps import get_labeling_service
+from app.config import get_settings
 from app.domain.errors import AIUnavailableError
 from app.domain.models import PipelineContext
 from app.main import create_app
@@ -17,7 +18,8 @@ from app.pipeline.chain import Handler
 from app.repositories.crowd import CrowdRepo
 from app.repositories.db import get_conn
 from app.repositories.memory import MemoryRepo
-from app.repositories.seed import SeedRepo
+from app.repositories.scenarios import ScenarioRepo
+from app.repositories.sessions import SessionRepo
 from app.repositories.transactions import TransactionRepo
 from app.repositories.users import UserRepo
 from app.services.labeling_service import LabelingService
@@ -66,12 +68,6 @@ def test_merchant_transaction_is_labeled_by_lookup(client: TestClient) -> None:
     assert client.get("/transactions/T1").json()["bundle"] is None
 
 
-def test_unlabelable_transaction_is_503_ai_required_and_not_saved(client: TestClient) -> None:
-    r = post_txn(client, "T1")
-    assert r.status_code == 503 and r.json()["code"] == "AI_REQUIRED"
-    assert len(client.get("/transactions").json()) == 63
-
-
 def test_engine_failure_is_503_ai_unavailable_and_not_saved(seeded: Path) -> None:
     class Down:
         def handle(self, ctx: PipelineContext) -> PipelineContext:
@@ -81,7 +77,7 @@ def test_engine_failure_is_503_ai_unavailable_and_not_saved(seeded: Path) -> Non
     app = create_app()
     app.dependency_overrides[get_labeling_service] = lambda: LabelingService(
         chain, TransactionRepo(seeded), MemoryRepo(seeded), CrowdRepo(seeded),
-        UserRepo(seeded), SeedRepo(seeded))
+        UserRepo(seeded), SessionRepo(seeded), ScenarioRepo(seeded))
     with TestClient(app) as c:
         r = post_txn(c, "T1")
         assert r.status_code == 503 and r.json() == {"code": "AI_UNAVAILABLE", "message": "down"}
@@ -106,6 +102,6 @@ def test_scenarios_summary_reset_and_profile(client: TestClient) -> None:
 
 
 def test_health_categories_and_vouchers(client: TestClient) -> None:
-    assert client.get("/health").json() == {"status": "ok", "run_mode": "live"}
+    assert client.get("/health").json() == {"status": "ok", "run_mode": get_settings().RUN_MODE}
     assert "Food & Drink" in client.get("/categories").json()
     assert len(client.get("/vouchers").json()) == 8
