@@ -7,3 +7,7 @@ class AIUnavailableError(Exception):
 
 class AIRequiredError(Exception):
     """Replay mode has no stored answer for this input."""
+
+
+class NotFoundError(Exception):
+    """An id in the URL does not exist in this session. create_app maps it to HTTP 404."""
