@@ -118,7 +118,7 @@ Working rhythm: 10-minute standup at the start of each day, 10-minute check at t
 
 **C**
 
-1. All four repositories with `session_id` on every per-session read and write.
+1. All four repositories with `session_id` on every per-session read and write. `delete_session` on each.
 2. Session cookie dependency (`get_session_id`). Load the 30 to 50 demo transactions into a new session.
 3. `LabelingService` with `list_transactions`, `spending_summary`, `reset_session`, and `label_transaction` for the lookup and memory paths only.
 4. Verify: tests prove two sessions do not see each other's data, and reset removes everything.
