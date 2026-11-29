@@ -37,7 +37,7 @@ AI_ERRORS: dict[int | str, dict[str, Any]] = {503: {"model": ErrorOut}}
 
 @router.get("/health")
 def health() -> HealthOut:
-    return HealthOut(status="ok", run_mode=get_settings().run_mode)
+    return HealthOut(status="ok", run_mode=get_settings().RUN_MODE)
 
 
 @router.get("/categories")

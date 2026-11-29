@@ -1,4 +1,5 @@
-"""Domain exceptions. create_app maps both to HTTP 503 with an ErrorOut body."""
+"""Domain exceptions. create_app maps the two AI errors to HTTP 503 with an ErrorOut body,
+and NotFoundError to 404."""
 
 
 class AIUnavailableError(Exception):
@@ -10,4 +11,4 @@ class AIRequiredError(Exception):
 
 
 class NotFoundError(Exception):
-    """An id in the URL does not exist in this session. create_app maps it to HTTP 404."""
+    """An id in the URL does not exist in this session."""
