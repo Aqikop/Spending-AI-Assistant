@@ -10,27 +10,10 @@ from pathlib import Path
 import pytest
 
 from app.repositories.db import get_conn, init_schema
+from app.repositories.seed import new_session
 from scripts.seed import SEED_DIR, SeedError, seed_database
 
 PER_SESSION = ("profiles", "transactions", "user_memory", "crowd_overlay")
-TXN_COLS = (
-    "transaction_id, timestamp, amount, channel, receiver_id, transaction_json, state, "
-    "category, is_suggested, source, confidence, decision_json, bundle_json"
-)
-
-
-def new_session(conn: sqlite3.Connection, sid: str) -> None:
-    """Reference copy of what ensure_session must do: demo history, profile, memory."""
-    conn.execute("INSERT INTO sessions (session_id) VALUES (?)", (sid,))
-    conn.execute(
-        "INSERT INTO profiles SELECT ?, user_id, display_name, monthly_income FROM demo_user",
-        (sid,))
-    conn.execute(
-        f"INSERT INTO transactions (session_id, {TXN_COLS}) "
-        f"SELECT ?, {TXN_COLS} FROM demo_transactions", (sid,))
-    conn.execute(  # latest USER_LABELED row per receiver wins
-        "INSERT OR REPLACE INTO user_memory SELECT ?, receiver_id, category FROM demo_transactions "
-        "WHERE state = 'USER_LABELED' ORDER BY timestamp", (sid,))
 
 
 def count(conn: sqlite3.Connection, table: str, sid: str | None = None) -> int:
