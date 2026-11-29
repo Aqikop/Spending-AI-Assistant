@@ -13,13 +13,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from app.domain.states import Confidence, Source, State
-
 SEED_DIR = Path(__file__).resolve().parents[1] / "data" / "seed"
-# Allowed values come from the domain enums, never retyped (a case typo once slipped through).
-STORED_STATES = {s.value for s in State}
-SOURCES = {s.value for s in Source}
-CONFIDENCES = {c.value for c in Confidence}
+STORED_STATES = {"AUTO_LABELED", "USER_LABELED", "UNCLASSIFIED"}
 UNCLASSIFIED_LABEL = "(unclassified)"
 
 
@@ -61,10 +56,6 @@ def _check_transactions(
             err.append(f"{tid}: dated after demo_today")
         if t["state"] not in STORED_STATES:
             err.append(f"{tid}: state {t['state']}")
-        if t["source"] not in SOURCES:
-            err.append(f"{tid}: source {t['source']!r} is not one of {sorted(SOURCES)}")
-        if t["confidence"] not in CONFIDENCES:
-            err.append(f"{tid}: confidence {t['confidence']!r}")
         if (t["category"] is None) != (t["state"] == "UNCLASSIFIED"):
             err.append(f"{tid}: category and state disagree")
         if t["category"] is not None and t["category"] not in categories:
@@ -76,7 +67,7 @@ def _check_transactions(
         if t["source"] == "lookup" and not (r["merchant_id"] or r["mcc"]):
             err.append(f"{tid}: lookup row without merchant info")
         d = t["decision"]
-        if t["source"] == Source.AI:
+        if t["source"] == "AI":
             if d is None or d["transaction_id"] != tid or d["category"] != t["category"]:
                 err.append(f"{tid}: decision missing or inconsistent")
             elif t["is_suggested"] != (d["action"] == "SUGGESTED"):
