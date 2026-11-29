@@ -29,6 +29,9 @@
   * Lists the 10 `ALLOWED_CATEGORIES` and `FIXED_COST_CATEGORIES` (`Housing & Rent`, `Bills & Utilities`, `Health & Education`).
   * Defines `CATEGORY_STYLES` (exact pastel pill and bar colors per category).
   * Provides display helpers `formatVnd()` and `formatTxTime()`.
+* **`src/constants/catalog.ts` & `src/constants/voucherDisplay.ts`:**
+  * `catalog.ts` mirrors the 19 seeded merchants (`SEED_MERCHANTS`) and 15 business MCC types (`SEED_MCC_CODES`) for offline mock mode.
+  * `voucherDisplay.ts` maps minimal backend `VoucherOut` (`voucher_id`, `title`, `category`, `why`) into safe UI card metadata (`toVoucherDisplay`) so cards never crash if live data omits theme styling.
 * **`src/constants/figmaIcons.ts`:**
   * Imports all 44 `.svg` assets from `src/assets/figma/`.
   * Maps the 12 `MOMO_SERVICES` tiles, `FIGMA_ICONS` (status bar, quick actions, wallet, bottom nav), and `resolveTransactionIcon()` (chooses each transaction row's icon).
@@ -41,18 +44,15 @@
 * Provides realistic sample data while the FastAPI backend and SQLite DB are still being built:
   * `transactionBuilder.ts` — helper (`toLabeled`) to build mock transactions cleanly without developer debug objects.
   * `scenarioFixtures.ts`, `midNovemberFixtures.ts`, `earlyNovemberFixtures.ts` → combined in `transactions.ts` as `INITIAL_MOCK_TRANSACTIONS` (33 November 2026 transactions).
-  * `vouchers.ts` & `advice.ts` — mock vouchers and Flow 2 advice templates.
+  * `vouchers.ts` & `advice.ts` — mock vouchers matching `data/seed/vouchers.json` (`VCH_*` IDs) and Flow 2 advice templates.
 
 ### `src/api/` — Client-to-Server Bridge
 * **Server side (`app/` in Python):** Owns SQLite, secret API keys, AI Agent loop, Policy Guard, and all business logic.
 * **Client side (`frontend/` in the browser):** Renders UI and sends user actions.
-* **`src/api/` (`auth.ts`, `profile.ts`, `spending.ts`):** Acts as the **messenger** between client and server:
-  * Sends HTTP requests (`fetch(...)`) to FastAPI routes (e.g., `POST /auth/login`, `GET /transactions`, `POST /labels`) and receives JSON back.
-  * When connected to the real backend (`USE_MOCK_API = false`), `src/api/` does **no business logic**—it only passes server responses to `App.tsx`.
-  * Currently:
-    * `auth.ts` has the real `POST /auth/login` DB check written and **commented out** so Sign In enters the demo account right away.
-    * `profile.ts` has `lookupMonthlyIncome` / `maintainMonthlyIncome` (`/profile`) written and **commented out**.
-    * `spending.ts` returns simulated responses from `mocks/` while `USE_MOCK_API = true`.
+* **Shared config (`src/api/config.ts`):** Holds the single `USE_MOCK_API` toggle and shared `requestJson()` fetch helper (with `ApiError` handling for HTTP `503` AI errors).
+* **Domain APIs (`auth.ts`, `profile.ts`, `spending.ts`, `catalog.ts`, `adviceMapper.ts`):**
+  * Send HTTP requests to FastAPI routes (`GET /profile`, `PUT /profile`, `GET /transactions`, `GET /transactions/{id}` returning `TransactionDetailOut.labeled`, `GET /pending` returning `PendingItemOut.labeled`, `POST /labels`, `GET /summary`, `POST /advice` + `adviceMapper.ts`, `GET /vouchers`, `GET /merchants`, `GET /mcc`) using cookie sessions (`credentials: 'include'`).
+  * When `USE_MOCK_API = true`, each endpoint returns clean simulated data (`8,000,000đ` demo income, `MOCK_VOUCHERS`, `SEED_MERCHANTS`, `SEED_MCC_CODES`) without requiring a running Python backend.
 
 ### `src/components/` — Visual Screens & UI Building Blocks (`.tsx`)
 * **React `Props` (e.g. `HomeHeaderAndServicesProps`):** Think of a React component as a function, and its `*Props` interface as its typed input arguments passed down from `App.tsx`.
@@ -68,7 +68,7 @@
        * `'AUTO_LABELED'` with `is_suggested` (or `decision?.action === 'SUGGESTED'`) → amber `Suggested: <Category> · Edit` pill.
        * `'AUTO_LABELED'` (not suggested) → pastel `Category: <Category>` pill.
        * `'USER_LABELED'` → pastel `Category: <Category> ✓` pill.
-  * **`TransactionDetailSheet.tsx`:** Mobile bottom-sheet popup showing clean transaction details (amount, timestamp, recipient, note), a friendly user status card (clearly communicating uncertainty when unclassified, showing a suggestion, or confirming the category—without exposing developer AI internals like tool traces, confidence bars, or reasoning text), and the 10-category picker.
+  * **`TransactionDetailSheet.tsx`:** Mobile bottom-sheet popup showing clean transaction details (amount, timestamp, recipient, and note — displaying `No message` when blank), a friendly user status card (clearly communicating uncertainty when unclassified, showing a suggestion, or confirming the category—without exposing developer AI internals like tool traces, confidence bars, or reasoning text), and the 10-category picker.
 
 ---
 
