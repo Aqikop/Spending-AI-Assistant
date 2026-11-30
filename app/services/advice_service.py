@@ -22,23 +22,15 @@ class AdviceService:
         vouchers: VoucherRepo,
         generator: AdviceGenerator,
         settings: Settings,
-    ) -> None:
-        self._transactions = transactions
-        self._users = users
-        self._vouchers = vouchers
-        self._generator = generator
-        self._settings = settings
+    ) -> None: ...
 
     def get_advice(self, session_id: str) -> AdviceOut:
         """Data check, build table and summary, generate, validate. If validation rejects,
-        generate once more, then raise AIUnavailableError. (WP7, not built yet.)"""
-        raise NotImplementedError("WP7")
+        generate once more, then raise AIUnavailableError."""
+        ...
 
-    def list_vouchers(self) -> list[VoucherOut]:
-        return self._vouchers.list_all()
+    def list_vouchers(self) -> list[VoucherOut]: ...
 
-    def get_profile(self, session_id: str) -> ProfileOut:
-        return self._users.get_profile(session_id)
+    def get_profile(self, session_id: str) -> ProfileOut: ...
 
-    def update_profile(self, session_id: str, profile: ProfileIn) -> ProfileOut:
-        return self._users.set_monthly_income(session_id, profile.monthly_income)
+    def update_profile(self, session_id: str, profile: ProfileIn) -> ProfileOut: ...

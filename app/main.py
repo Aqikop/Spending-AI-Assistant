@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router
-from app.domain.errors import AIRequiredError, AIUnavailableError, NotFoundError
+from app.domain.errors import AIRequiredError, AIUnavailableError
 from app.domain.models import ErrorOut
 
 DIST = Path(__file__).resolve().parents[1] / "frontend" / "dist"
@@ -30,10 +30,6 @@ def create_app() -> FastAPI:
     @app.exception_handler(AIRequiredError)
     async def _ai_required(_: Request, exc: AIRequiredError) -> JSONResponse:
         return _error("AI_REQUIRED", exc, "AI required for this transaction")
-
-    @app.exception_handler(NotFoundError)
-    async def _not_found(_: Request, exc: NotFoundError) -> JSONResponse:
-        return JSONResponse(status_code=404, content={"detail": str(exc)})
 
     # Mounted last: API routes and /docs are matched first.
     if DIST.is_dir():

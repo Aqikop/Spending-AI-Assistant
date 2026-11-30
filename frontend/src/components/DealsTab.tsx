@@ -1,15 +1,15 @@
-import { Sparkles, Check } from 'lucide-react';
-import type { VoucherOut, VoucherPick } from '../types/domain';
+import { Check, Sparkles } from 'lucide-react';
+import type { VoucherDisplay, VoucherTheme } from '../types/domain';
 
 interface DealsTabProps {
-  recommendedVouchers: VoucherPick[];
-  allVouchers: VoucherOut[];
+  recommendedVouchers: VoucherDisplay[];
+  allVouchers: VoucherDisplay[];
   claimedVouchers: Set<string>;
   onToggleClaim: (voucherId: string) => void;
 }
 
 const THEME_STYLES: Record<
-  VoucherOut['theme'],
+  VoucherTheme,
   { bg: string; tag: string; headline: string; sub: string }
 > = {
   blue: {
@@ -38,6 +38,34 @@ const THEME_STYLES: Record<
   },
 };
 
+function getRecommendedButtonStyle(isClaimed: boolean): string {
+  if (isClaimed) {
+    return 'bg-white text-[#12a850]';
+  }
+  return 'bg-[#af006d] text-white hover:bg-[#91005a]';
+}
+
+function getRecommendedButtonLabel(isClaimed: boolean, ctaLabel: string): string {
+  if (isClaimed) {
+    return 'Saved';
+  }
+  return ctaLabel;
+}
+
+function getCatalogButtonStyle(isClaimed: boolean): string {
+  if (isClaimed) {
+    return 'text-[#12a850]';
+  }
+  return 'text-[#af006d] hover:underline';
+}
+
+function getCatalogButtonLabel(isClaimed: boolean, ctaLabel: string): string {
+  if (isClaimed) {
+    return '✓ Saved to wallet';
+  }
+  return `${ctaLabel} →`;
+}
+
 export function DealsTab({
   recommendedVouchers,
   allVouchers,
@@ -45,6 +73,7 @@ export function DealsTab({
   onToggleClaim,
 }: DealsTabProps) {
   const recommendedIds = new Set(recommendedVouchers.map((v) => v.voucher_id));
+  const catalogVouchers = allVouchers.filter((v) => !recommendedIds.has(v.voucher_id));
 
   return (
     <div className="p-4 space-y-4">
@@ -74,7 +103,7 @@ export function DealsTab({
           </div>
           <div className="space-y-2.5">
             {recommendedVouchers.map((voucher) => {
-              const theme = THEME_STYLES[voucher.theme];
+              const theme = THEME_STYLES[voucher.theme] ?? THEME_STYLES.pink;
               const isClaimed = claimedVouchers.has(voucher.voucher_id);
               return (
                 <div
@@ -93,19 +122,17 @@ export function DealsTab({
                     <button
                       type="button"
                       onClick={() => onToggleClaim(voucher.voucher_id)}
-                      className={`px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1 transition cursor-pointer ${
-                        isClaimed
-                          ? 'bg-white text-[#12a850]'
-                          : 'bg-[#af006d] text-white hover:bg-[#91005a]'
-                      }`}
+                      className={`px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1 transition cursor-pointer ${getRecommendedButtonStyle(isClaimed)}`}
                     >
                       {isClaimed && <Check className="size-3" />}
-                      {isClaimed ? 'Saved' : voucher.cta_label}
+                      {getRecommendedButtonLabel(isClaimed, voucher.cta_label)}
                     </button>
                   </div>
                   <div className="px-3.5 py-2.5">
                     <p className="text-[12px] font-semibold text-[#343440]">{voucher.title}</p>
-                    <p className="text-[11px] text-[#7b7b87] mt-0.5">{voucher.why}</p>
+                    {voucher.why && (
+                      <p className="text-[11px] text-[#7b7b87] mt-0.5">{voucher.why}</p>
+                    )}
                   </div>
                 </div>
               );
@@ -118,41 +145,37 @@ export function DealsTab({
       <div className="space-y-2.5">
         <h3 className="text-[14px] font-bold text-[#262630] px-0.5">All MoMo Vouchers</h3>
         <div className="grid grid-cols-2 gap-2.5">
-          {allVouchers
-            .filter((v) => !recommendedIds.has(v.voucher_id))
-            .map((voucher) => {
-              const theme = THEME_STYLES[voucher.theme];
-              const isClaimed = claimedVouchers.has(voucher.voucher_id);
-              return (
-                <div
-                  key={voucher.voucher_id}
-                  className="bg-white rounded-[13px] overflow-hidden shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex flex-col justify-between"
-                >
-                  <div className={`${theme.bg} p-3 rounded-[13px]`}>
-                    <p className={`text-[8px] font-bold uppercase ${theme.tag}`}>{voucher.tag}</p>
-                    <p className={`text-[15px] font-extrabold mt-1 leading-tight ${theme.headline}`}>
-                      {voucher.headline}
-                    </p>
-                    <p className={`text-[9px] mt-1 ${theme.sub}`}>{voucher.subline}</p>
-                  </div>
-                  <div className="p-2.5 space-y-1">
-                    <p className="text-[10.5px] font-semibold text-[#343440] leading-snug">
-                      {voucher.title}
-                    </p>
-                    <p className="text-[9.5px] text-[#7b7b87]">{voucher.subtitle}</p>
-                    <button
-                      type="button"
-                      onClick={() => onToggleClaim(voucher.voucher_id)}
-                      className={`pt-1 text-[10px] font-bold cursor-pointer ${
-                        isClaimed ? 'text-[#12a850]' : 'text-[#af006d] hover:underline'
-                      }`}
-                    >
-                      {isClaimed ? '✓ Saved to wallet' : `${voucher.cta_label} →`}
-                    </button>
-                  </div>
+          {catalogVouchers.map((voucher) => {
+            const theme = THEME_STYLES[voucher.theme] ?? THEME_STYLES.pink;
+            const isClaimed = claimedVouchers.has(voucher.voucher_id);
+            return (
+              <div
+                key={voucher.voucher_id}
+                className="bg-white rounded-[13px] overflow-hidden shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex flex-col justify-between"
+              >
+                <div className={`${theme.bg} p-3 rounded-[13px]`}>
+                  <p className={`text-[8px] font-bold uppercase ${theme.tag}`}>{voucher.tag}</p>
+                  <p className={`text-[15px] font-extrabold mt-1 leading-tight ${theme.headline}`}>
+                    {voucher.headline}
+                  </p>
+                  <p className={`text-[9px] mt-1 ${theme.sub}`}>{voucher.subline}</p>
                 </div>
-              );
-            })}
+                <div className="p-2.5 space-y-1">
+                  <p className="text-[10.5px] font-semibold text-[#343440] leading-snug">
+                    {voucher.title}
+                  </p>
+                  <p className="text-[9.5px] text-[#7b7b87]">{voucher.subtitle}</p>
+                  <button
+                    type="button"
+                    onClick={() => onToggleClaim(voucher.voucher_id)}
+                    className={`pt-1 text-[10px] font-bold cursor-pointer ${getCatalogButtonStyle(isClaimed)}`}
+                  >
+                    {getCatalogButtonLabel(isClaimed, voucher.cta_label)}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

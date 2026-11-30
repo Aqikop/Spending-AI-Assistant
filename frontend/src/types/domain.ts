@@ -24,6 +24,8 @@ export type PaymentChannel =
 
 export type AIStatus = 'OK' | 'PENDING_AI_UNAVAILABLE' | 'AI_REQUIRED';
 
+export type VoucherTheme = 'blue' | 'purple' | 'pink' | 'amber';
+
 export interface Decision {
   transaction_id: string;
   category: Category | null;
@@ -64,37 +66,77 @@ export interface LabeledTransaction {
   decision: Decision | null;
 }
 
+export interface TransactionDetailOut {
+  labeled: LabeledTransaction;
+}
+
 export interface PendingItemOut {
-  item: LabeledTransaction;
+  labeled: LabeledTransaction;
   suggested_buttons: Category[];
   receiver_sender_count: number;
 }
 
 export interface CategoryTotalOut {
   category: Category;
-  spent: number;
+  total: number;
   count: number;
-  share_of_spending: number;
-  share_of_income: number;
-  change_vs_last_month: number;
-  cuttable: boolean;
-  unclassified_count?: number;
+}
+
+export interface MerchantOut {
+  merchant_id: string;
+  name: string;
+  category: Category;
+}
+
+export interface MccOut {
+  mcc: string;
+  description: string;
+  category: Category;
 }
 
 export interface VoucherOut {
   voucher_id: string;
+  title: string;
   category: Category;
+  why?: string;
+}
+
+export interface VoucherDisplay extends VoucherOut {
+  why: string;
   tag: string;
   headline: string;
   subline: string;
-  title: string;
   subtitle: string;
   cta_label: string;
-  theme: 'blue' | 'purple' | 'pink' | 'amber';
+  theme: VoucherTheme;
 }
 
-export interface VoucherPick extends VoucherOut {
-  why: string;
+export interface CategoryRow {
+  category: Category;
+  total: number;
+  share_of_income: number;
+  change_vs_last_month: number | null;
+  cuttable: boolean;
+}
+
+export interface AdviceOut {
+  status: 'ok' | 'not_enough_data';
+  table: CategoryRow[];
+  cut_categories: Category[];
+  advice: string | null;
+  management_tips: string[];
+  vouchers: VoucherOut[];
+}
+
+export interface ErrorOut {
+  code: 'AI_UNAVAILABLE' | 'AI_REQUIRED';
+  message: string;
+}
+
+export interface CategorySummaryRow extends CategoryRow {
+  count: number;
+  share_of_spending: number;
+  unclassified_count?: number;
 }
 
 export interface AdviceResponse {
@@ -104,19 +146,26 @@ export interface AdviceResponse {
   total_spent: number;
   unclassified_count: number;
   unclassified_share: number;
-  categories: CategoryTotalOut[];
+  table: CategorySummaryRow[];
   cut_categories: Category[];
-  advice: string;
+  advice: string | null;
   management_tips: string[];
-  vouchers: VoucherPick[];
+  vouchers: VoucherDisplay[];
 }
 
-export interface UserProfile {
-  user_id: string;
+export interface ProfileIn {
+  monthly_income: number;
+}
+
+export interface ProfileOut {
   display_name: string;
+  monthly_income: number;
+}
+
+export interface UserProfile extends ProfileOut {
+  user_id: string;
   phone_number: string;
   wallet_balance: number;
-  monthly_income: number;
 }
 
 export interface AuthSession {

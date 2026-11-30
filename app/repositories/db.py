@@ -11,7 +11,6 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-
 from app.config import get_settings
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")

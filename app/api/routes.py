@@ -1,14 +1,17 @@
-"""FastAPI routes. Thin: each handler calls one service method."""
+"""FastAPI routes. Thin: each handler calls one service or repository method."""
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.api.deps import get_advice_service, get_labeling_service, get_session_id
-from app.config import get_settings
-from app.domain.categories import Category
+from app.api.deps import (
+    get_advice_service,
+    get_labeling_service,
+    get_merchant_repo,
+    get_session_id,
+)
 from app.domain.models import (
     AdviceOut,
     AgingIn,
@@ -17,6 +20,8 @@ from app.domain.models import (
     HealthOut,
     LabeledTransaction,
     LabelIn,
+    MccOut,
+    MerchantOut,
     PendingItemOut,
     ProfileIn,
     ProfileOut,
@@ -25,6 +30,7 @@ from app.domain.models import (
     TransactionIn,
     VoucherOut,
 )
+from app.repositories.merchants import MerchantRepo
 from app.services.advice_service import AdviceService
 from app.services.labeling_service import LabelingService
 
@@ -32,84 +38,93 @@ router = APIRouter()
 SessionId = Annotated[str, Depends(get_session_id)]
 Labeling = Annotated[LabelingService, Depends(get_labeling_service)]
 Advice = Annotated[AdviceService, Depends(get_advice_service)]
-AI_ERRORS: dict[int | str, dict[str, Any]] = {503: {"model": ErrorOut}}
+Merchants = Annotated[MerchantRepo, Depends(get_merchant_repo)]
+AI_ERRORS = {503: {"model": ErrorOut}}
 
 
 @router.get("/health")
-def health() -> HealthOut:
-    return HealthOut(status="ok", run_mode=get_settings().RUN_MODE)
+def health() -> HealthOut: ...
 
 
 @router.get("/categories")
-def list_categories() -> list[str]:
-    return [c.value for c in Category]
+def list_categories() -> list[str]: ...
+
+
+@router.get("/merchants")
+def list_merchants(repo: Merchants) -> list[MerchantOut]:
+    """List all registered MoMo merchants from the shared database."""
+    return repo.list_merchants()
+
+
+@router.get("/mcc")
+def list_mcc(repo: Merchants) -> list[MccOut]:
+    """List all supported business types (MCC codes) from the shared database."""
+    return repo.list_mcc()
 
 
 @router.get("/scenarios")
-def list_scenarios(service: Labeling) -> list[ScenarioOut]:
-    return service.list_scenarios()
+def list_scenarios(service: Labeling) -> list[ScenarioOut]: ...
 
 
 @router.post("/scenarios/{scenario_id}/run", responses=AI_ERRORS)
-def run_scenario(scenario_id: str, session_id: SessionId, service: Labeling) -> LabeledTransaction:
-    return service.run_scenario(session_id, scenario_id)
+def run_scenario(
+    scenario_id: str, session_id: SessionId, service: Labeling
+) -> LabeledTransaction: ...
 
 
 @router.post("/transactions", responses=AI_ERRORS)
-def submit_transaction(body: TransactionIn, session_id: SessionId, service: Labeling) -> LabeledTransaction:
-    return service.label_transaction(session_id, body)
+def submit_transaction(
+    body: TransactionIn, session_id: SessionId, service: Labeling
+) -> LabeledTransaction: ...
 
 
 @router.get("/transactions")
-def list_transactions(session_id: SessionId, service: Labeling) -> list[LabeledTransaction]:
-    return service.list_transactions(session_id)
+def list_transactions(session_id: SessionId, service: Labeling) -> list[LabeledTransaction]: ...
 
 
 @router.get("/transactions/{transaction_id}")
-def get_transaction_detail(transaction_id: str, session_id: SessionId, service: Labeling) -> TransactionDetailOut:
-    return service.get_transaction_detail(session_id, transaction_id)
+def get_transaction_detail(
+    transaction_id: str, session_id: SessionId, service: Labeling
+) -> TransactionDetailOut: ...
 
 
 @router.get("/pending")
-def list_pending(session_id: SessionId, service: Labeling) -> list[PendingItemOut]:
-    return service.list_pending(session_id)
+def list_pending(session_id: SessionId, service: Labeling) -> list[PendingItemOut]: ...
 
 
 @router.post("/labels")
-def submit_label(body: LabelIn, session_id: SessionId, service: Labeling) -> LabeledTransaction:
-    return service.apply_user_label(session_id, body)
+def submit_label(
+    body: LabelIn, session_id: SessionId, service: Labeling
+) -> LabeledTransaction: ...
 
 
 @router.get("/summary")
-def spending_summary(session_id: SessionId, service: Labeling) -> list[CategoryTotalOut]:
-    return service.spending_summary(session_id)
+def spending_summary(session_id: SessionId, service: Labeling) -> list[CategoryTotalOut]: ...
 
 
 @router.post("/aging/fast-forward")
-def fast_forward_aging(body: AgingIn, session_id: SessionId, service: Labeling) -> list[LabeledTransaction]:
-    return service.age_unclassified(session_id, body.days)
+def fast_forward_aging(
+    body: AgingIn, session_id: SessionId, service: Labeling
+) -> list[LabeledTransaction]: ...
 
 
 @router.post("/reset")
-def reset_session(session_id: SessionId, service: Labeling) -> None:
-    service.reset_session(session_id)
+def reset_session(session_id: SessionId, service: Labeling) -> None: ...
 
 
 @router.post("/advice", responses=AI_ERRORS)
-def request_advice(session_id: SessionId, service: Advice) -> AdviceOut:
-    return service.get_advice(session_id)
+def request_advice(session_id: SessionId, service: Advice) -> AdviceOut: ...
 
 
 @router.get("/vouchers")
-def list_vouchers(service: Advice) -> list[VoucherOut]:
-    return service.list_vouchers()
+def list_vouchers(service: Advice) -> list[VoucherOut]: ...
 
 
 @router.get("/profile")
-def get_profile(session_id: SessionId, service: Advice) -> ProfileOut:
-    return service.get_profile(session_id)
+def get_profile(session_id: SessionId, service: Advice) -> ProfileOut: ...
 
 
 @router.put("/profile")
-def update_profile(body: ProfileIn, session_id: SessionId, service: Advice) -> ProfileOut:
-    return service.update_profile(session_id, body)
+def update_profile(
+    body: ProfileIn, session_id: SessionId, service: Advice
+) -> ProfileOut: ...

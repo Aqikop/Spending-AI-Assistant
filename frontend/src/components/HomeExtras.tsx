@@ -1,11 +1,85 @@
 import { FIGMA_ICONS } from '../constants/figmaIcons';
-import type { VoucherPick } from '../types/domain';
+import type { VoucherDisplay } from '../types/domain';
 
 interface HomeExtrasProps {
   onOpenFinance: () => void;
   onOpenDeals: () => void;
   onNotify: (msg: string) => void;
-  recommendedVouchers: VoucherPick[];
+  recommendedVouchers: VoucherDisplay[];
+}
+
+interface OfferFallback {
+  cardBg: string;
+  tagColor: string;
+  headlineColor: string;
+  sublineColor: string;
+  tag: string;
+  headline: string;
+  subline: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+}
+
+const OFFER_FALLBACKS: [OfferFallback, OfferFallback] = [
+  {
+    cardBg: 'bg-[#eaf5ff]',
+    tagColor: 'text-[#3774aa]',
+    headlineColor: 'text-[#165997]',
+    sublineColor: 'text-[#527795]',
+    tag: 'MOBILE TOP-UP',
+    headline: 'Up to 5% Off',
+    subline: 'Faster, smarter savings',
+    title: 'One-tap top-up & data',
+    subtitle: 'Applies to major carriers',
+    ctaLabel: 'Claim now',
+  },
+  {
+    cardBg: 'bg-[#f4ecff]',
+    tagColor: 'text-[#7955a4]',
+    headlineColor: 'text-[#653b8f]',
+    sublineColor: 'text-[#84659e]',
+    tag: 'WEEKEND DATE',
+    headline: 'Movies from 79K',
+    subline: 'Top cinemas, great seats',
+    title: 'Great films waiting for you',
+    subtitle: 'Book tickets & pick seats',
+    ctaLabel: 'Book now',
+  },
+];
+
+function renderOfferCard(
+  offer: VoucherDisplay | undefined,
+  fallback: OfferFallback,
+  onOpenDeals: () => void,
+) {
+  const tag = offer ? offer.tag : fallback.tag;
+  const headline = offer ? offer.headline : fallback.headline;
+  const subline = offer ? offer.subline : fallback.subline;
+  const title = offer ? offer.title : fallback.title;
+  const subtitle = offer ? offer.subtitle : fallback.subtitle;
+  const ctaLabel = offer ? offer.cta_label : fallback.ctaLabel;
+
+  return (
+    <button
+      type="button"
+      onClick={onOpenDeals}
+      className="text-left bg-white rounded-[13px] overflow-hidden shadow-[0_1px_6px_rgba(20,20,30,0.03)] cursor-pointer hover:shadow-md transition"
+    >
+      <div className={`${fallback.cardBg} rounded-[13px] p-3`}>
+        <p className={`text-[8px] font-bold ${fallback.tagColor}`}>{tag}</p>
+        <p className={`text-[16px] font-bold ${fallback.headlineColor} mt-1 leading-tight`}>
+          {headline}
+        </p>
+        <p className={`text-[8px] ${fallback.sublineColor} mt-1`}>{subline}</p>
+      </div>
+      <div className="p-2.5">
+        <p className="text-[10px] font-semibold text-[#343440] truncate">{title}</p>
+        <p className="text-[9px] text-[#7b7b87] truncate mt-0.5">{subtitle}</p>
+        <p className="text-[9px] font-semibold text-[#af006d] mt-1.5">{ctaLabel} →</p>
+      </div>
+    </button>
+  );
 }
 
 export function HomeExtras({
@@ -14,9 +88,6 @@ export function HomeExtras({
   onNotify,
   recommendedVouchers,
 }: HomeExtrasProps) {
-  const firstOffer = recommendedVouchers[0];
-  const secondOffer = recommendedVouchers[1];
-
   return (
     <div className="space-y-4 pb-5">
       {/* MoMo Picks matching Figma 7:5 */}
@@ -110,63 +181,8 @@ export function HomeExtras({
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={onOpenDeals}
-            className="text-left bg-white rounded-[13px] overflow-hidden shadow-[0_1px_6px_rgba(20,20,30,0.03)] cursor-pointer hover:shadow-md transition"
-          >
-            <div className="bg-[#eaf5ff] rounded-[13px] p-3">
-              <p className="text-[8px] font-bold text-[#3774aa]">
-                {firstOffer?.tag ?? 'MOBILE TOP-UP'}
-              </p>
-              <p className="text-[16px] font-bold text-[#165997] mt-1 leading-tight">
-                {firstOffer?.headline ?? 'Up to 5% Off'}
-              </p>
-              <p className="text-[8px] text-[#527795] mt-1">
-                {firstOffer?.subline ?? 'Faster, smarter savings'}
-              </p>
-            </div>
-            <div className="p-2.5">
-              <p className="text-[10px] font-semibold text-[#343440] truncate">
-                {firstOffer?.title ?? 'One-tap top-up & data'}
-              </p>
-              <p className="text-[9px] text-[#7b7b87] truncate mt-0.5">
-                {firstOffer?.subtitle ?? 'Applies to major carriers'}
-              </p>
-              <p className="text-[9px] font-semibold text-[#af006d] mt-1.5">
-                {firstOffer?.cta_label ?? 'Claim now'} →
-              </p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenDeals}
-            className="text-left bg-white rounded-[13px] overflow-hidden shadow-[0_1px_6px_rgba(20,20,30,0.03)] cursor-pointer hover:shadow-md transition"
-          >
-            <div className="bg-[#f4ecff] rounded-[13px] p-3">
-              <p className="text-[8px] font-bold text-[#7955a4]">
-                {secondOffer?.tag ?? 'WEEKEND DATE'}
-              </p>
-              <p className="text-[16px] font-bold text-[#653b8f] mt-1 leading-tight">
-                {secondOffer?.headline ?? 'Movies from 79K'}
-              </p>
-              <p className="text-[8px] text-[#84659e] mt-1">
-                {secondOffer?.subline ?? 'Top cinemas, great seats'}
-              </p>
-            </div>
-            <div className="p-2.5">
-              <p className="text-[10px] font-semibold text-[#343440] truncate">
-                {secondOffer?.title ?? 'Great films waiting for you'}
-              </p>
-              <p className="text-[9px] text-[#7b7b87] truncate mt-0.5">
-                {secondOffer?.subtitle ?? 'Book tickets & pick seats'}
-              </p>
-              <p className="text-[9px] font-semibold text-[#af006d] mt-1.5">
-                {secondOffer?.cta_label ?? 'Book now'} →
-              </p>
-            </div>
-          </button>
+          {renderOfferCard(recommendedVouchers[0], OFFER_FALLBACKS[0], onOpenDeals)}
+          {renderOfferCard(recommendedVouchers[1], OFFER_FALLBACKS[1], onOpenDeals)}
         </div>
       </div>
     </div>

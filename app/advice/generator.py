@@ -20,7 +20,7 @@ class LiveAdviceGenerator:
 
     def generate(self, summary: AdviceSummary, vouchers: list[VoucherOut]) -> AdviceDraft:
         """One call through the gateway, schema-checked, one retry on bad JSON, then AIUnavailableError."""
-        raise NotImplementedError("WP7, owner A")
+        ...
 
 
 class ReplayAdviceGenerator:
@@ -28,9 +28,7 @@ class ReplayAdviceGenerator:
 
     def generate(self, summary: AdviceSummary, vouchers: list[VoucherOut]) -> AdviceDraft:
         """Stored first-load advice. Raises AIRequiredError for anything else."""
-        raise NotImplementedError("WP7, owner A")
+        ...
 
 
-def build_advice_generator(run_mode: str) -> AdviceGenerator:
-    """Stopgap, owner A: live mode returns LiveAdviceGenerator(gateway), replay this one."""
-    return ReplayAdviceGenerator(Path("data/replay/advice.json"))
+def build_advice_generator(run_mode: str) -> AdviceGenerator: ...

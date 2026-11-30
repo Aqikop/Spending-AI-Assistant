@@ -1,9 +1,8 @@
-"""ScenarioRepo (read-only seed facts): the 4 acceptance scenarios, and the demo clock."""
+"""ScenarioRepo (read-only): the 4 seeded acceptance scenarios, for GET /scenarios and run."""
  
 from __future__ import annotations
  
 import sqlite3
-from datetime import date
 from pathlib import Path
  
 from app.domain.models import ScenarioOut, TransactionIn
@@ -32,12 +31,3 @@ class ScenarioRepo:
                 "SELECT * FROM scenarios WHERE scenario_id = ?", (scenario_id,)
             ).fetchone()
         return _row(r) if r else None
-
-    def demo_today(self) -> date:
-        """The fixed "now" of the demo (seed_meta). Anything that means today uses this, never
-        the system clock."""
-        with get_conn(self._path) as conn:
-            row = conn.execute("SELECT value FROM seed_meta WHERE key = 'demo_today'").fetchone()
-        if row is None:
-            raise RuntimeError("no demo_today in the database: run `python -m scripts.seed`")
-        return date.fromisoformat(row["value"])
