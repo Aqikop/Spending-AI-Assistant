@@ -47,7 +47,20 @@ import navHistoryIcon from '../assets/figma/nav-history.svg';
 import navFinanceIcon from '../assets/figma/nav-finance.svg';
 import navMeIcon from '../assets/figma/nav-me.svg';
 
-import type { LabeledTransaction } from '../types/domain';
+import type { Category, LabeledTransaction } from '../types/domain';
+
+export const CATEGORY_ICONS: Record<Category, { src: string; tileBg: string }> = {
+  'Food & Drink': { src: catCupIcon, tileBg: 'bg-[#fff5ec]' },
+  'Groceries & Market': { src: catBasketIcon, tileBg: 'bg-[#fff0f2]' },
+  Transport: { src: svcTravelIcon, tileBg: 'bg-[#edf9f0]' },
+  Shopping: { src: catBagIcon, tileBg: 'bg-[#fff5ea]' },
+  'Entertainment & Outdoor': { src: catFilmIcon, tileBg: 'bg-[#fff0f8]' },
+  'Bills & Utilities': { src: catPhoneIcon, tileBg: 'bg-[#eef7ff]' },
+  'Housing & Rent': { src: catHomeIcon, tileBg: 'bg-[#f4efff]' },
+  'Health & Education': { src: catHealthIcon, tileBg: 'bg-[#ebf9f7]' },
+  'Personal transfer': { src: catTransferOutIcon, tileBg: 'bg-[#f0f5fe]' },
+  Other: { src: catOtherIcon, tileBg: 'bg-[#f2f3f7]' },
+};
 
 export const FIGMA_ICONS = {
   signal: signalIcon,
@@ -135,35 +148,14 @@ export function resolveTransactionIcon(item: LabeledTransaction): {
     };
   }
 
-  switch (category) {
-    case 'Food & Drink':
-      return {
-        type: 'svg',
-        src: transaction.channel === 'VIETQR_P2P' ? catBankIcon : catCupIcon,
-        tileBg: transaction.channel === 'VIETQR_P2P' ? 'bg-[#eef7ff]' : 'bg-[#fff5ec]',
-      };
-    case 'Groceries & Market':
-      return { type: 'svg', src: catBasketIcon, tileBg: 'bg-[#fff0f2]' };
-    case 'Transport':
-      return { type: 'svg', src: svcTravelIcon, tileBg: 'bg-[#edf9f0]' };
-    case 'Shopping':
-      return { type: 'svg', src: catBagIcon, tileBg: 'bg-[#fff5ea]' };
-    case 'Entertainment & Outdoor':
-      return { type: 'svg', src: catFilmIcon, tileBg: 'bg-[#fff0f8]' };
-    case 'Bills & Utilities':
-      return { type: 'svg', src: catPhoneIcon, tileBg: 'bg-[#eef7ff]' };
-    case 'Housing & Rent':
-      return { type: 'svg', src: catHomeIcon, tileBg: 'bg-[#f4efff]' };
-    case 'Health & Education':
-      return { type: 'svg', src: catHealthIcon, tileBg: 'bg-[#ebf9f7]' };
-    case 'Personal transfer':
-      return {
-        type: 'svg',
-        src: direction === 'IN' ? catTransferInIcon : catTransferOutIcon,
-        tileBg: direction === 'IN' ? 'bg-[#eefaf3]' : 'bg-[#f0f5fe]',
-      };
-    case 'Other':
-    default:
-      return { type: 'svg', src: catOtherIcon, tileBg: 'bg-[#f2f3f7]' };
+  if (category === 'Food & Drink' && transaction.channel === 'VIETQR_P2P') {
+    return { type: 'svg', src: catBankIcon, tileBg: 'bg-[#eef7ff]' };
   }
+
+  if (category === 'Personal transfer' && direction === 'IN') {
+    return { type: 'svg', src: catTransferInIcon, tileBg: 'bg-[#eefaf3]' };
+  }
+
+  const matched = CATEGORY_ICONS[category] ?? CATEGORY_ICONS.Other;
+  return { type: 'svg', src: matched.src, tileBg: matched.tileBg };
 }

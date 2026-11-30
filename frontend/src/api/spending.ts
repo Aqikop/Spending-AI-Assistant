@@ -9,6 +9,7 @@ import type {
   LabeledTransaction,
   PendingItemOut,
   TransactionDetailOut,
+  TransactionIn,
   VoucherDisplay,
   VoucherOut,
 } from '../types/domain';
@@ -18,6 +19,7 @@ import {
   summarizeCategories,
 } from './adviceMapper';
 import { ApiError, requestJson, USE_MOCK_API } from './config';
+import { runMockPipeline } from './mockPipeline';
 import { getProfile, lookupMonthlyIncome, resetMockProfile } from './profile';
 
 let mockTransactions: LabeledTransaction[] = cloneData(INITIAL_MOCK_TRANSACTIONS);
@@ -57,6 +59,20 @@ export async function getTransactionDetail(
     return null;
   }
   return cloneData(found);
+}
+
+export async function submitTransaction(txn: TransactionIn): Promise<LabeledTransaction> {
+  if (!USE_MOCK_API) {
+    return requestJson<LabeledTransaction>('/transactions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(txn),
+    });
+  }
+
+  const labeled = runMockPipeline(txn, mockUserMemory);
+  mockTransactions = [labeled, ...mockTransactions];
+  return cloneData(labeled);
 }
 
 export async function listPending(): Promise<PendingItemOut[]> {
