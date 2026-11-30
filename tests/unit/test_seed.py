@@ -108,3 +108,26 @@ def test_schema_version_mismatch_is_a_clear_error(tmp_path: Path) -> None:
         conn.execute("PRAGMA user_version = 99")
     with get_conn(db) as conn, pytest.raises(RuntimeError, match="Delete the database file"):
         init_schema(conn)
+
+
+def test_seed_rejects_a_source_that_is_not_a_domain_enum_value(tmp_path: Path) -> None:
+    bad = tmp_path / "seed"
+    shutil.copytree(SEED_DIR, bad)
+    rows = json.loads((bad / "demo_transactions.json").read_text(encoding="utf-8"))
+    rows[0]["source"] = "ai"  # the enum value is "AI"; any other case must be rejected
+    (bad / "demo_transactions.json").write_text(json.dumps(rows), encoding="utf-8")
+    db = tmp_path / "t.db"
+    with pytest.raises(SeedError, match="source 'ai'"):
+        seed_database(seed_dir=bad, db_path=db)
+    assert not db.exists()
+
+
+def test_seed_loads_into_the_domain_models() -> None:
+    """Needs pydantic. Every demo row and scenario must fit A's models, so a drift in field
+    names or enum values fails here and not when a repository first reads the row."""
+    from app.domain.models import LabeledTransaction, TransactionIn
+
+    for row in json.loads((SEED_DIR / "demo_transactions.json").read_text(encoding="utf-8")):
+        LabeledTransaction.model_validate(row)
+    for s in json.loads((SEED_DIR / "scenarios.json").read_text(encoding="utf-8")):
+        TransactionIn.model_validate(s["transaction"])

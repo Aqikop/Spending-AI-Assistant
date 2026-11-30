@@ -1,0 +1,13 @@
+# Runtime dependencies
+# fastapi
+# uvicorn[standard]
+pydantic>=2
+# google-genai
+# boto3
+
+# Development and test dependencies
+pytest
+ruff
+mypy
+httpx
+uv

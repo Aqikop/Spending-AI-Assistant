@@ -8,3 +8,5 @@ __pycache__/
 *.db
 frontend/node_modules/
 # frontend/dist is committed on purpose (served by FastAPI, included in the zip)
+*.db-wal
+*.db-shm
