@@ -20,21 +20,21 @@ export const MOCK_ADVICE_TEMPLATES = [
       'Food & Drink and Shopping are your largest flexible expenses this month. Setting a weekly dining budget and applying MoMo partner vouchers could trim ~15% without affecting fixed essentials.',
     management_tips: [
       'Set a 300,000đ weekly limit for dining & cafe orders.',
-      'Confirm the 2 unclassified transfers so your monthly Other bucket stays clean.',
-      'Use partner vouchers before checking out on Shopee or coffee shops.',
+      'Confirm any remaining unclassified transfers so your monthly Other bucket stays clean.',
+      'Use partner vouchers before checking out on retail or coffee orders.',
     ],
     voucher_picks: [
       {
-        voucher_id: 'V001',
+        voucher_id: 'VCH_FOOD_01',
         why: 'Helps cut your Food & Drink spend, your highest flexible category this month.',
       },
       {
-        voucher_id: 'V004',
+        voucher_id: 'VCH_SHOP_01',
         why: 'Reduces upcoming retail costs in Shopping, your second largest flexible spend.',
       },
       {
-        voucher_id: 'V007',
-        why: 'Covers morning coffee orders with Buy 1 Get 1 partner savings.',
+        voucher_id: 'VCH_FOOD_02',
+        why: 'Covers afternoon milk tea orders with Buy 1 Get 1 partner savings.',
       },
     ],
   },
@@ -49,11 +49,11 @@ export const MOCK_ADVICE_TEMPLATES = [
     ],
     voucher_picks: [
       {
-        voucher_id: 'V001',
-        why: 'Saves up to 25,000đ on your frequent Food & Drink orders.',
+        voucher_id: 'VCH_FOOD_01',
+        why: 'Saves up to 20,000đ on your frequent weekday rice meals.',
       },
       {
-        voucher_id: 'V003',
+        voucher_id: 'VCH_ENTE_01',
         why: 'Cuts movie ticket costs under Entertainment & Outdoor.',
       },
     ],
