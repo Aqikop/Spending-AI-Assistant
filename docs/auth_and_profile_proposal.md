@@ -37,4 +37,4 @@ The shared SQLite database already seeds the `merchants` (19 rows) and `mcc_code
 * **`app/repositories/merchants.py`:** `MerchantRepo.list_merchants()` and `MerchantRepo.list_mcc()`.
 * **`app/api/deps.py` & `app/api/routes.py`:** `get_merchant_repo()` dependency plus `GET /merchants` and `GET /mcc`.
 * **`tests/unit/test_repositories.py`:** Added `test_merchant_and_mcc_listing` verifying the 19 merchants and 15 MCC entries.
-* **Note when merging `origin/api-skeleton`:** Keep `@router.get("/merchants")` and `@router.get("/mcc")` alongside the other routes in `app/api/routes.py`.
+* **Integrated with `main` (`app/api/routes.py`):** `@router.get("/merchants")` and `@router.get("/mcc")` sit alongside the 16 skeleton routes cleanly (`18` routes total).

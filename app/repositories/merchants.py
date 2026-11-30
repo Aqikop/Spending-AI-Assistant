@@ -1,4 +1,4 @@
-"""MerchantRepo: merchant id and MCC lookup and listing. Read-only shared seed tables."""
+"""MerchantRepo (read-only seed tables)."""
 
 from __future__ import annotations
 
@@ -10,18 +10,18 @@ from app.repositories.db import get_conn
 
 
 class MerchantRepo:
-    def __init__(self, db_path: Path | None = None) -> None:
-        self._db = db_path
+    def __init__(self, path: Path | None = None) -> None:
+        self._path = path
 
     def lookup_merchant(self, merchant_id: str) -> Category | None:
-        return self._category("merchants", "merchant_id", merchant_id)
+        return self._one("SELECT category FROM merchants WHERE merchant_id = ?", merchant_id)
 
     def lookup_mcc(self, mcc: str) -> Category | None:
-        return self._category("mcc_codes", "mcc", mcc)
+        return self._one("SELECT category FROM mcc_codes WHERE mcc = ?", mcc)
 
     def list_merchants(self) -> list[MerchantOut]:
         """Return all seeded MoMo merchants ordered alphabetically by name."""
-        with get_conn(self._db) as conn:
+        with get_conn(self._path) as conn:
             rows = conn.execute(
                 "SELECT merchant_id, name, category FROM merchants ORDER BY name, merchant_id"
             ).fetchall()
@@ -36,7 +36,7 @@ class MerchantRepo:
 
     def list_mcc(self) -> list[MccOut]:
         """Return all seeded MCC business types ordered by MCC code."""
-        with get_conn(self._db) as conn:
+        with get_conn(self._path) as conn:
             rows = conn.execute(
                 "SELECT mcc, description, category FROM mcc_codes ORDER BY mcc"
             ).fetchall()
@@ -49,7 +49,7 @@ class MerchantRepo:
             for row in rows
         ]
 
-    def _category(self, table: str, key: str, value: str) -> Category | None:
-        with get_conn(self._db) as conn:
-            row = conn.execute(f"SELECT category FROM {table} WHERE {key} = ?", (value,)).fetchone()
+    def _one(self, sql: str, key: str) -> Category | None:
+        with get_conn(self._path) as conn:
+            row = conn.execute(sql, (key,)).fetchone()
         return Category(row["category"]) if row else None
