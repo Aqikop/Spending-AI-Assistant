@@ -7,13 +7,12 @@ row that session owns.
 
 from __future__ import annotations
 
-import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from app.config import get_settings
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
 # Bump when schema.sql changes an existing table. IF NOT EXISTS would otherwise skip the
@@ -22,8 +21,8 @@ SCHEMA_VERSION = 1
 
 
 def db_path() -> Path:
-    """Database file. TEMPORARY: reads DB_PATH here until Settings.DB_PATH exists in config.py."""
-    return Path(os.environ.get("DB_PATH", REPO_ROOT / "data" / "app.db"))
+    """Database file, from Settings.DB_PATH (env DB_PATH)."""
+    return get_settings().DB_PATH
 
 
 def _open(path: Path) -> sqlite3.Connection:
