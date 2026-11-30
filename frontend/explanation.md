@@ -50,9 +50,9 @@
 * **Server side (`app/` in Python):** Owns SQLite, secret API keys, AI Agent loop, Policy Guard, and all business logic.
 * **Client side (`frontend/` in the browser):** Renders UI and sends user actions.
 * **Shared config (`src/api/config.ts`):** Holds the single `USE_MOCK_API` toggle and shared `requestJson()` fetch helper (with `ApiError` handling for HTTP `503` AI errors).
-* **Domain APIs (`auth.ts`, `profile.ts`, `spending.ts`, `catalog.ts`, `adviceMapper.ts`):**
-  * Send HTTP requests to FastAPI routes (`GET /profile`, `PUT /profile`, `GET /transactions`, `GET /transactions/{id}` returning `TransactionDetailOut.labeled`, `GET /pending` returning `PendingItemOut.labeled`, `POST /labels`, `GET /summary`, `POST /advice` + `adviceMapper.ts`, `GET /vouchers`, `GET /merchants`, `GET /mcc`) using cookie sessions (`credentials: 'include'`).
-  * When `USE_MOCK_API = true`, each endpoint returns clean simulated data (`8,000,000đ` demo income, `MOCK_VOUCHERS`, `SEED_MERCHANTS`, `SEED_MCC_CODES`) without requiring a running Python backend.
+* **Domain APIs (`auth.ts`, `profile.ts`, `spending.ts`, `catalog.ts`, `adviceMapper.ts`, `mockPipeline.ts`):**
+  * Send HTTP requests to FastAPI routes (`GET /profile`, `PUT /profile`, `POST /transactions`, `GET /transactions`, `GET /transactions/{id}` returning `TransactionDetailOut.labeled`, `GET /pending` returning `PendingItemOut.labeled`, `POST /labels`, `GET /summary`, `POST /advice` + `adviceMapper.ts`, `GET /vouchers`, `GET /merchants`, `GET /mcc`) using cookie sessions (`credentials: 'include'`).
+  * When `USE_MOCK_API = true`, each endpoint returns clean simulated data (`8,000,000đ` demo income, `MOCK_VOUCHERS`, `SEED_MERCHANTS`, `SEED_MCC_CODES`) and `submitTransaction()` runs `mockPipeline.ts` (`Router -> Memory -> Mock AI/Guard`) without requiring a running Python backend.
 
 ### `src/components/` — Visual Screens & UI Building Blocks (`.tsx`)
 * **React `Props` (e.g. `HomeHeaderAndServicesProps`):** Think of a React component as a function, and its `*Props` interface as its typed input arguments passed down from `App.tsx`.
@@ -69,6 +69,7 @@
        * `'AUTO_LABELED'` (not suggested) → pastel `Category: <Category>` pill.
        * `'USER_LABELED'` → pastel `Category: <Category> ✓` pill.
   * **`TransactionDetailSheet.tsx`:** Mobile bottom-sheet popup showing clean transaction details (amount, timestamp, recipient, and note — displaying `No message` when blank), a friendly user status card (clearly communicating uncertainty when unclassified, showing a suggestion, or confirming the category—without exposing developer AI internals like tool traces, confidence bars, or reasoning text), and the 10-category picker.
+  * **`TransactionPage.tsx`, `TransactionForm.tsx`, `TransactionReceiptView.tsx` (+ `utils/transactionForm.ts`):** Opened from the highlighted **Transfer** buttons or `+ New Txn` on Home. Lets users select a recipient (Registered MoMo Merchant, unregistered VietQR shop, or custom name), choose an optional Business Type (`MCC`, defaulting to `Blank`), enter amount & optional note, submit via `POST /transactions` (or `mockPipeline.ts`), and review a clean payment receipt before clicking **Back to Home**.
 
 ---
 
