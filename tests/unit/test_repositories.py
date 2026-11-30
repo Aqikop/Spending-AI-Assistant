@@ -63,7 +63,6 @@ def test_two_sessions_do_not_see_each_other(db: Path) -> None:
     memory.set_label("a", "BANK_NEW_1", Category.SHOPPING)
     users.set_monthly_income("a", 1)
     CrowdRepo(db).add_tap("a", NGOC, "USER_001", Category.FOOD_DRINK)
-
     assert txns.get("b", "NEW_1") is None
     assert len(txns.list("b")) == DEMO_COUNT
     assert memory.get_label("b", "BANK_NEW_1") is None
@@ -78,13 +77,11 @@ def test_reset_removes_everything_then_reloads_demo(db: Path) -> None:
     txns.save("s", lookup_item(txn("NEW_1")))
     MemoryRepo(db).set_label("s", "BANK_NEW_1", Category.SHOPPING)
     CrowdRepo(db).add_tap("s", NGOC, "USER_001", Category.FOOD_DRINK)
-
     sessions.delete("s")
     assert txns.list("s") == []
     assert MemoryRepo(db).get_label("s", "BANK_NEW_1") is None
     with pytest.raises(LookupError):
         UserRepo(db).get_profile("s")
-
     assert sessions.ensure("s") is True
     assert len(txns.list("s")) == DEMO_COUNT
     stats = CrowdRepo(db).get_stats("s", NGOC)
@@ -128,7 +125,6 @@ def test_save_upserts_and_keeps_bundle_on_a_tap(db: Path) -> None:
               category=Category.FOOD_DRINK, source=Source.AI, decision=decision), bundle)
     repo.save("s", LabeledTransaction(transaction=t, state=State.USER_LABELED,
               category=Category.SHOPPING, source=Source.USER, decision=decision))
-
     got = repo.get("s", "NEW_AI")
     assert got is not None and got.state is State.USER_LABELED and got.decision is not None
     stored = repo.get_bundle("s", "NEW_AI")
@@ -161,7 +157,6 @@ def test_crowd_stats_seed_plus_promoted_tap(db: Path) -> None:
     assert before is not None
     assert before.distinct_senders == 5
     assert before.label_distribution[Category.FOOD_DRINK] == 0.6
-
     crowd.add_tap("s", NGOC, "USER_001", Category.FOOD_DRINK)
     crowd.add_tap("s", NGOC, "USER_001", Category.FOOD_DRINK)  # same sender counts once
     after = crowd.get_stats("s", NGOC)

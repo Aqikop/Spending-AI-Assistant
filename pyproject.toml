@@ -6,6 +6,7 @@ dependencies = [
   "fastapi",
   "uvicorn[standard]",
   "pydantic>=2",
+  "pydantic-settings",
   "google-genai",
   "boto3",
 ]

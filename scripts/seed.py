@@ -17,9 +17,7 @@ from typing import Any
 
 from app.domain.categories import Category
 from app.repositories.db import get_conn, init_schema
-from scripts.validate_seed import load, validate
-
-SEED_DIR = Path(__file__).resolve().parents[1] / "data" / "seed"
+from scripts.validate_seed import SEED_DIR, load, validate
 
 SHARED_TABLES = (
     "merchants", "mcc_codes", "crowd_aggregates", "vouchers", "scenarios",

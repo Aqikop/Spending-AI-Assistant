@@ -1,14 +1,13 @@
 """MerchantRepo (read-only seed tables)."""
-
 from __future__ import annotations
-
+ 
 from pathlib import Path
-
+ 
 from app.domain.categories import Category
 from app.domain.models import MccOut, MerchantOut
 from app.repositories.db import get_conn
-
-
+ 
+ 
 class MerchantRepo:
     def __init__(self, path: Path | None = None) -> None:
         self._path = path
