@@ -156,6 +156,18 @@ class CategoryTotalOut(BaseModel):
     count: int
 
 
+class MerchantOut(BaseModel):
+    merchant_id: str
+    name: str
+    category: Category
+
+
+class MccOut(BaseModel):
+    mcc: str
+    description: str
+    category: Category
+
+
 class ScenarioOut(BaseModel):
     scenario_id: str
     title: str

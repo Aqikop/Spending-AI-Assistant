@@ -1,79 +1,71 @@
-import type { UserProfile } from '../types/domain';
-import { getActiveSession } from './auth';
+import type { ProfileIn, ProfileOut, UserProfile } from '../types/domain';
+import { requestJson, USE_MOCK_API } from './config';
 
-const MOCK_USER_DB_RECORD: UserProfile = {
+/**
+ * Demo metadata matches data/seed/demo_user.json (monthly_income: 8,000,000đ).
+ * Note: Backend ProfileOut currently sends display_name and monthly_income only;
+ * wallet_balance and phone_number stay as local demo defaults until an account DB is added.
+ */
+export const DEFAULT_USER_PROFILE: UserProfile = {
   user_id: 'USER_001',
-  display_name: 'Tran Minh Trac',
+  display_name: 'TRAN MINH TRAC',
   phone_number: '0912345678',
   wallet_balance: 2580000,
-  monthly_income: 12000000,
+  monthly_income: 8000000,
 };
 
-/**
- * Looks up the logged-in user's monthly_income from the user database.
- * Kept hidden from manual editing in the UI; Flow 2 uses this value to compute
- * each spending category's share_of_income.
- */
-export async function lookupMonthlyIncome(userId: string): Promise<number> {
-  // ---------------------------------------------------------------------------
-  // COMMENTED OUT: Real DB lookup logic (enable when backend /profile is ready)
-  // ---------------------------------------------------------------------------
-  // const response = await fetch(`/profile?user_id=${encodeURIComponent(userId)}`, {
-  //   method: 'GET',
-  //   credentials: 'include',
-  // });
-  // if (!response.ok) {
-  //   throw new Error('Failed to look up monthly income from user database.');
-  // }
-  // const profile: UserProfile = await response.json();
-  // return profile.monthly_income;
-  // ---------------------------------------------------------------------------
+let mockProfile: UserProfile = { ...DEFAULT_USER_PROFILE };
 
-  void userId;
-  const session = getActiveSession();
-  return session?.user.monthly_income ?? MOCK_USER_DB_RECORD.monthly_income;
-}
-
-/**
- * Maintains/updates monthly_income in the user database while logged in.
- */
-export async function maintainMonthlyIncome(
-  userId: string,
-  nextIncome: number,
-): Promise<number> {
-  // ---------------------------------------------------------------------------
-  // COMMENTED OUT: Real DB update logic (enable when backend PUT /profile is ready)
-  // ---------------------------------------------------------------------------
-  // const response = await fetch('/profile', {
-  //   method: 'PUT',
-  //   headers: { 'Content-Type': 'application/json' },
-  //   credentials: 'include',
-  //   body: JSON.stringify({
-  //     user_id: userId,
-  //     monthly_income: nextIncome,
-  //   }),
-  // });
-  // if (!response.ok) {
-  //   throw new Error('Failed to update monthly income in user database.');
-  // }
-  // const updated: UserProfile = await response.json();
-  // return updated.monthly_income;
-  // ---------------------------------------------------------------------------
-
-  void userId;
-  MOCK_USER_DB_RECORD.monthly_income = nextIncome;
-  const session = getActiveSession();
-  if (session) {
-    session.user.monthly_income = nextIncome;
+function mergeProfileOut(profileOut: ProfileOut, phoneOverride?: string): UserProfile {
+  let phone = DEFAULT_USER_PROFILE.phone_number;
+  if (phoneOverride && phoneOverride.trim().length > 0) {
+    phone = phoneOverride.trim();
   }
-  return nextIncome;
+
+  return {
+    ...DEFAULT_USER_PROFILE,
+    display_name: profileOut.display_name,
+    monthly_income: profileOut.monthly_income,
+    phone_number: phone,
+  };
 }
 
-export async function getProfile(userId: string): Promise<UserProfile> {
-  const income = await lookupMonthlyIncome(userId);
-  const session = getActiveSession();
-  return {
-    ...(session?.user ?? MOCK_USER_DB_RECORD),
-    monthly_income: income,
-  };
+export async function getProfile(phoneOverride?: string): Promise<UserProfile> {
+  if (USE_MOCK_API) {
+    let phone = mockProfile.phone_number;
+    if (phoneOverride && phoneOverride.trim().length > 0) {
+      phone = phoneOverride.trim();
+    }
+    return {
+      ...mockProfile,
+      phone_number: phone,
+    };
+  }
+
+  const profileOut = await requestJson<ProfileOut>('/profile');
+  return mergeProfileOut(profileOut, phoneOverride);
+}
+
+export async function lookupMonthlyIncome(): Promise<number> {
+  const profile = await getProfile();
+  return profile.monthly_income;
+}
+
+export async function maintainMonthlyIncome(nextIncome: number): Promise<number> {
+  if (USE_MOCK_API) {
+    mockProfile = { ...mockProfile, monthly_income: nextIncome };
+    return nextIncome;
+  }
+
+  const payload: ProfileIn = { monthly_income: nextIncome };
+  const updated = await requestJson<ProfileOut>('/profile', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return updated.monthly_income;
+}
+
+export function resetMockProfile(): void {
+  mockProfile = { ...DEFAULT_USER_PROFILE };
 }

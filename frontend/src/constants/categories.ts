@@ -119,3 +119,47 @@ export function formatTxTime(iso: string): string {
   const mo = String(d.getMonth() + 1).padStart(2, '0');
   return `${hh}:${mm} - ${dd}/${mo}`;
 }
+
+export interface DeltaDisplay {
+  label: string;
+  colorClass: string;
+  direction: 'up' | 'down' | 'flat';
+}
+
+export function getDeltaDisplay(changeVsLastMonth: number | null): DeltaDisplay {
+  if (changeVsLastMonth === null) {
+    return {
+      label: 'New vs last mo',
+      colorClass: 'text-[#7b7b87]',
+      direction: 'flat',
+    };
+  }
+
+  const deltaPct = Math.round(changeVsLastMonth * 100);
+  if (deltaPct > 5) {
+    return {
+      label: `+${deltaPct}% vs last mo`,
+      colorClass: 'text-[#ce495b]',
+      direction: 'up',
+    };
+  }
+  if (deltaPct > 0) {
+    return {
+      label: `+${deltaPct}% vs last mo`,
+      colorClass: 'text-[#7b7b87]',
+      direction: 'up',
+    };
+  }
+  if (deltaPct < 0) {
+    return {
+      label: `${deltaPct}% vs last mo`,
+      colorClass: 'text-[#12a850]',
+      direction: 'down',
+    };
+  }
+  return {
+    label: '0% vs last mo',
+    colorClass: 'text-[#7b7b87]',
+    direction: 'flat',
+  };
+}

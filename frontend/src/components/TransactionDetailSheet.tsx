@@ -14,6 +14,91 @@ interface TransactionDetailSheetProps {
   saving: boolean;
 }
 
+interface StatusCardConfig {
+  bg: string;
+  iconColor: string;
+  title: string;
+  subtitle: string;
+  iconKind: 'help' | 'check' | 'sparkles';
+}
+
+function getStatusContent(
+  isUnclassified: boolean,
+  isSuggested: boolean,
+  isUserLabeled: boolean,
+  category: Category | null,
+): StatusCardConfig {
+  if (isUnclassified) {
+    return {
+      bg: 'bg-[#fff3f8] border-[#f6cde0]',
+      iconColor: 'text-[#ad006c]',
+      title: 'Not sure what this transaction is for',
+      subtitle: 'Pick a category below so MoMo remembers it next time.',
+      iconKind: 'help',
+    };
+  }
+  if (isSuggested) {
+    return {
+      bg: 'bg-[#fff7e8] border-[#f5dca6]',
+      iconColor: 'text-[#c26e00]',
+      title: `Suggested: ${category}`,
+      subtitle: 'Does this look right? Confirm or pick another category below.',
+      iconKind: 'sparkles',
+    };
+  }
+  if (isUserLabeled) {
+    return {
+      bg: 'bg-[#eefaf3] border-[#c4ebd3]',
+      iconColor: 'text-[#12a850]',
+      title: `Category: ${category}`,
+      subtitle: 'Confirmed by you.',
+      iconKind: 'check',
+    };
+  }
+  return {
+    bg: 'bg-[#f7f8fa] border-[#ececf3]',
+    iconColor: 'text-[#ad006c]',
+    title: `Category: ${category}`,
+    subtitle: 'Automatically categorized for your monthly tracking.',
+    iconKind: 'sparkles',
+  };
+}
+
+function renderStatusIcon(iconKind: StatusCardConfig['iconKind'], iconColor: string) {
+  if (iconKind === 'help') {
+    return <HelpCircle className={`size-4 mt-0.5 shrink-0 ${iconColor}`} />;
+  }
+  if (iconKind === 'check') {
+    return <Check className={`size-4 mt-0.5 shrink-0 ${iconColor}`} />;
+  }
+  return <Sparkles className={`size-4 mt-0.5 shrink-0 ${iconColor}`} />;
+}
+
+function getPickerHeading(isUnclassified: boolean, isSuggested: boolean): string {
+  if (isUnclassified) {
+    return 'Tap to categorize';
+  }
+  if (isSuggested) {
+    return 'Confirm or change category';
+  }
+  return 'Change category';
+}
+
+function formatTransferNote(rawMessage: string): { text: string; isEmpty: boolean } {
+  const trimmed = rawMessage.trim();
+  if (!trimmed) {
+    return { text: 'No message', isEmpty: true };
+  }
+  return { text: `“${trimmed}”`, isEmpty: false };
+}
+
+function getCategoryButtonClass(isSelected: boolean): string {
+  if (isSelected) {
+    return 'bg-[#fdecf6] border-[#ad006c] text-[#8d0057] shadow-xs';
+  }
+  return 'bg-white border-[#e6e7ee] text-[#353540] hover:border-[#d3a7c1] hover:bg-[#fcf8fb]';
+}
+
 export function TransactionDetailSheet({
   item,
   onClose,
@@ -28,33 +113,18 @@ export function TransactionDetailSheet({
   const isSuggested = Boolean(is_suggested);
   const isUserLabeled = state === 'USER_LABELED' || source === 'user';
 
-  const statusContent = isUnclassified
-    ? {
-        bg: 'bg-[#fff3f8] border-[#f6cde0]',
-        iconColor: 'text-[#ad006c]',
-        title: "Not sure what this transaction is for",
-        subtitle: 'Pick a category below so MoMo remembers it next time.',
-      }
-    : isSuggested
-      ? {
-          bg: 'bg-[#fff7e8] border-[#f5dca6]',
-          iconColor: 'text-[#c26e00]',
-          title: `Suggested: ${category}`,
-          subtitle: 'Does this look right? Confirm or pick another category below.',
-        }
-      : isUserLabeled
-        ? {
-            bg: 'bg-[#eefaf3] border-[#c4ebd3]',
-            iconColor: 'text-[#12a850]',
-            title: `Category: ${category}`,
-            subtitle: 'Confirmed by you.',
-          }
-        : {
-            bg: 'bg-[#f7f8fa] border-[#ececf3]',
-            iconColor: 'text-[#ad006c]',
-            title: `Category: ${category}`,
-            subtitle: 'Automatically categorized for your monthly tracking.',
-          };
+  const statusContent = getStatusContent(isUnclassified, isSuggested, isUserLabeled, category);
+  const transferNote = formatTransferNote(transaction.context.transfer_message);
+
+  let amountColorClass = 'text-[#24242c]';
+  if (direction === 'IN') {
+    amountColorClass = 'text-[#249b59]';
+  }
+
+  let noteClass = 'text-[#353540] italic';
+  if (transferNote.isEmpty) {
+    noteClass = 'text-[#8a8a96]';
+  }
 
   return (
     <div className="absolute inset-0 z-40 flex flex-col justify-end bg-black/40 backdrop-blur-[1px]">
@@ -84,11 +154,7 @@ export function TransactionDetailSheet({
           {/* Core Transaction Metadata */}
           <div className="rounded-2xl bg-[#f7f8fa] p-3.5 space-y-2">
             <div className="flex items-baseline justify-between">
-              <span
-                className={`text-[20px] font-extrabold ${
-                  direction === 'IN' ? 'text-[#249b59]' : 'text-[#24242c]'
-                }`}
-              >
+              <span className={`text-[20px] font-extrabold ${amountColorClass}`}>
                 {formatVnd(transaction.amount, true, direction)}
               </span>
               <span className="text-[11px] font-medium text-[#7b7b87]">
@@ -105,9 +171,7 @@ export function TransactionDetailSheet({
               </div>
               <div>
                 <span className="text-[#8a8a96]">Note:</span>{' '}
-                <span className="text-[#353540] italic">
-                  &ldquo;{transaction.context.transfer_message}&rdquo;
-                </span>
+                <span className={noteClass}>{transferNote.text}</span>
               </div>
             </div>
           </div>
@@ -116,13 +180,7 @@ export function TransactionDetailSheet({
           <div
             className={`rounded-2xl border p-3.5 flex items-start gap-2.5 ${statusContent.bg}`}
           >
-            {isUnclassified ? (
-              <HelpCircle className={`size-4 mt-0.5 shrink-0 ${statusContent.iconColor}`} />
-            ) : isUserLabeled ? (
-              <Check className={`size-4 mt-0.5 shrink-0 ${statusContent.iconColor}`} />
-            ) : (
-              <Sparkles className={`size-4 mt-0.5 shrink-0 ${statusContent.iconColor}`} />
-            )}
+            {renderStatusIcon(statusContent.iconKind, statusContent.iconColor)}
             <div>
               <p className="text-[12.5px] font-bold text-[#24242c]">{statusContent.title}</p>
               <p className="text-[11.5px] text-[#595966] mt-0.5 leading-snug">
@@ -135,11 +193,7 @@ export function TransactionDetailSheet({
           <div className="space-y-2 pb-2">
             <div className="flex items-center justify-between">
               <p className="text-[12px] font-bold text-[#24242c]">
-                {isUnclassified
-                  ? 'Tap to categorize'
-                  : isSuggested
-                    ? 'Confirm or change category'
-                    : 'Change category'}
+                {getPickerHeading(isUnclassified, isSuggested)}
               </p>
               {saving && (
                 <span className="text-[11px] font-semibold text-[#ad006c]">Saving...</span>
@@ -156,21 +210,16 @@ export function TransactionDetailSheet({
                     type="button"
                     disabled={saving}
                     onClick={() => onSelectCategory(transaction.transaction_id, cat)}
-                    className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left text-[11.5px] font-semibold transition cursor-pointer ${
-                      isSelected
-                        ? 'border-[#ad006c] bg-[#fdecf6] text-[#ad006c]'
-                        : 'border-[#ececf3] bg-white hover:border-[#d5b3c7] text-[#353540]'
-                    }`}
+                    className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left text-[11.5px] font-semibold transition cursor-pointer ${getCategoryButtonClass(isSelected)}`}
                   >
-                    <span className="truncate">{cat}</span>
-                    {isSelected ? (
-                      <Check className="size-3.5 shrink-0 text-[#ad006c]" />
-                    ) : (
+                    <span className="flex items-center gap-2 min-w-0">
                       <span
                         className="size-2 rounded-full shrink-0"
                         style={{ backgroundColor: style.barColor }}
                       />
-                    )}
+                      <span className="truncate">{cat}</span>
+                    </span>
+                    {isSelected && <Check className="size-3.5 text-[#ad006c] shrink-0" />}
                   </button>
                 );
               })}

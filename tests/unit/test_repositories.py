@@ -214,3 +214,13 @@ def test_seed_lookups(db: Path) -> None:
     assert [s.scenario_id for s in ScenarioRepo(db).list_all()] == [
         "clear", "weak", "conflicting", "cold_start"]
     assert ScenarioRepo(db).get("nope") is None
+
+
+def test_merchant_and_mcc_listing(db: Path) -> None:
+    merchants = MerchantRepo(db)
+    all_merchants = merchants.list_merchants()
+    all_mcc = merchants.list_mcc()
+    assert len(all_merchants) == 19
+    assert len(all_mcc) == 15
+    assert all(m.merchant_id and m.name for m in all_merchants)
+    assert all(c.mcc and c.description for c in all_mcc)
