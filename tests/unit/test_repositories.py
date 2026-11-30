@@ -1,11 +1,12 @@
 """Session isolation and reset."""
 
 from __future__ import annotations
+
 from datetime import datetime
 from pathlib import Path
- 
+
 import pytest
- 
+
 from app.domain.categories import Category
 from app.domain.models import (
     AmountFeatures,
@@ -18,6 +19,7 @@ from app.domain.models import (
 )
 from app.domain.states import Confidence, Source, State
 from app.repositories.crowd import CrowdRepo
+from app.repositories.db import get_conn
 from app.repositories.memory import MemoryRepo
 from app.repositories.merchants import MerchantRepo
 from app.repositories.scenarios import ScenarioRepo

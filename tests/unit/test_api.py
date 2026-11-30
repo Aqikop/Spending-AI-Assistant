@@ -18,6 +18,7 @@ from app.pipeline.chain import Handler
 from app.repositories.crowd import CrowdRepo
 from app.repositories.db import get_conn
 from app.repositories.memory import MemoryRepo
+from app.repositories.meta import MetaRepo
 from app.repositories.scenarios import ScenarioRepo
 from app.repositories.sessions import SessionRepo
 from app.repositories.transactions import TransactionRepo
@@ -77,7 +78,7 @@ def test_engine_failure_is_503_ai_unavailable_and_not_saved(seeded: Path) -> Non
     app = create_app()
     app.dependency_overrides[get_labeling_service] = lambda: LabelingService(
         chain, TransactionRepo(seeded), MemoryRepo(seeded), CrowdRepo(seeded),
-        UserRepo(seeded), SessionRepo(seeded), ScenarioRepo(seeded))
+        UserRepo(seeded), SessionRepo(seeded), ScenarioRepo(seeded), MetaRepo(seeded))
     with TestClient(app) as c:
         r = post_txn(c, "T1")
         assert r.status_code == 503 and r.json() == {"code": "AI_UNAVAILABLE", "message": "down"}

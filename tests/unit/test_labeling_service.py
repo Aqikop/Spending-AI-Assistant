@@ -11,17 +11,19 @@ import pytest
 
 from app.config import get_settings
 from app.domain.categories import Category
-from app.domain.errors import AIUnavailableError, NotFoundError
+from app.domain.errors import AIUnavailableError
 from app.domain.models import LabeledTransaction, PipelineContext
 from app.domain.states import Source, State
 from app.pipeline.chain import ChainIncompleteError, Handler, build_chain
 from app.repositories.crowd import CrowdRepo
 from app.repositories.memory import MemoryRepo
 from app.repositories.merchants import MerchantRepo
+from app.repositories.meta import MetaRepo
 from app.repositories.scenarios import ScenarioRepo
 from app.repositories.sessions import SessionRepo
 from app.repositories.transactions import TransactionRepo
 from app.repositories.users import UserRepo
+from app.services.errors import NotFoundError
 from app.services.labeling_service import LabelingService
 from scripts.validate_seed import SEED_DIR
 from tests.unit.factories import make_txn
@@ -49,7 +51,7 @@ def build(db: Path, handlers: list[Handler] | None = None) -> LabelingService:
     SessionRepo(db).ensure("b")
     return LabelingService(
         chain, TransactionRepo(db), memory, crowd, UserRepo(db),
-        SessionRepo(db), ScenarioRepo(db))
+        SessionRepo(db), ScenarioRepo(db), MetaRepo(db))
 
 
 def test_merchant_id_is_a_lookup_exit_and_is_saved(seeded: Path) -> None:
@@ -133,7 +135,7 @@ def test_summary_is_this_month_by_category_and_skips_unclassified(seeded: Path) 
 
 
 def test_demo_today_is_the_fixed_clock(seeded: Path) -> None:
-    assert ScenarioRepo(seeded).demo_today() == date(2026, 11, 25)
+    assert MetaRepo(seeded).demo_today() == date(2026, 11, 25)
 
 
 def test_reset_session_restores_the_demo_month(seeded: Path) -> None:

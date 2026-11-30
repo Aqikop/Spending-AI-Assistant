@@ -1,24 +1,23 @@
+"""Shared test builder for a transaction. Channel follows what the receiver carries."""
+
 from __future__ import annotations
 
-from datetime import datetime
-
-from app.domain.models import Receiver, Sender, TransactionIn
+from app.domain.models import TransactionIn
 
 
 def make_txn(
-    txn_id: str,
-    receiver_id: str = "BANK_970000_0000000001",
+    transaction_id: str = "T1",
+    *,
     merchant_id: str | None = None,
     mcc: str | None = None,
-    timestamp: str = "2026-11-25T10:00:00+07:00",
+    receiver_id: str = "RCV_X",
+    timestamp: str = "2026-11-25T12:00:00+07:00",
+    amount: int = 40000,
 ) -> TransactionIn:
-    return TransactionIn(
-        transaction_id=txn_id,
-        timestamp=datetime.fromisoformat(timestamp),
-        amount=50_000,
-        channel="MOMO_MERCHANT",
-        sender=Sender(user_id="USER_001"),
-        receiver=Receiver(
-            receiver_id=receiver_id, display_name="SOMEONE", merchant_id=merchant_id, mcc=mcc
-        ),
-    )
+    channel = "MOMO_MERCHANT" if merchant_id else "VIETQR_MERCHANT" if mcc else "VIETQR_P2P"
+    return TransactionIn.model_validate({
+        "transaction_id": transaction_id, "timestamp": timestamp, "amount": amount,
+        "channel": channel, "sender": {"user_id": "USER_001"},
+        "receiver": {"receiver_id": receiver_id, "display_name": "X",
+                     "merchant_id": merchant_id, "mcc": mcc},
+    })
