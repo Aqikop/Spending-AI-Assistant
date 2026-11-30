@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { Plus, Sparkles } from 'lucide-react';
 import type { Category, LabeledTransaction } from '../types/domain';
 import { TransactionRow } from './TransactionRow';
 
@@ -8,6 +8,7 @@ interface RecentTransactionsCardProps {
   onSelectTransaction: (item: LabeledTransaction) => void;
   onQuickLabel: (transactionId: string, category: Category) => Promise<void>;
   onOpenHistory: () => void;
+  onOpenTransfer: () => void;
   savingId: string | null;
 }
 
@@ -17,6 +18,7 @@ export function RecentTransactionsCard({
   onSelectTransaction,
   onQuickLabel,
   onOpenHistory,
+  onOpenTransfer,
   savingId,
 }: RecentTransactionsCardProps) {
   return (
@@ -31,16 +33,26 @@ export function RecentTransactionsCard({
           </p>
         </div>
 
-        {pendingCount > 0 && (
+        <div className="flex items-center gap-1.5 shrink-0">
+          {pendingCount > 0 && (
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#fdecf6] text-[#ad006c] text-[10px] font-bold hover:bg-[#fbd9ee] transition cursor-pointer"
+            >
+              <Sparkles className="size-3" />
+              {pendingCount} to tap
+            </button>
+          )}
           <button
             type="button"
-            onClick={onOpenHistory}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#fdecf6] text-[#ad006c] text-[10px] font-bold hover:bg-[#fbd9ee] transition cursor-pointer shrink-0"
+            onClick={onOpenTransfer}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#ad006c] text-white text-[10px] font-bold hover:bg-[#93005b] transition cursor-pointer"
           >
-            <Sparkles className="size-3" />
-            {pendingCount} to tap
+            <Plus className="size-3" />
+            New Txn
           </button>
-        )}
+        </div>
       </div>
 
       {/* Month header matching Figma 7:108 */}

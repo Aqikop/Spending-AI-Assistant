@@ -9,7 +9,7 @@ interface HomeHeaderAndServicesProps {
   pendingCount: number;
   onNotify: (msg: string) => void;
   onOpenHistory: () => void;
-  onOpenDeals: () => void;
+  onOpenTransfer: () => void;
 }
 
 const QUICK_ACTIONS = [
@@ -26,9 +26,14 @@ export function HomeHeaderAndServices({
   pendingCount,
   onNotify,
   onOpenHistory,
-  onOpenDeals,
+  onOpenTransfer,
 }: HomeHeaderAndServicesProps) {
   const [balanceHidden, setBalanceHidden] = useState(false);
+
+  let balanceDisplay = formatVnd(walletBalance);
+  if (balanceHidden) {
+    balanceDisplay = '••••••••';
+  }
 
   return (
     <>
@@ -48,11 +53,13 @@ export function HomeHeaderAndServices({
 
           <button
             type="button"
-            onClick={() =>
-              pendingCount > 0
-                ? onOpenHistory()
-                : onNotify('All transactions are up to date.')
-            }
+            onClick={() => {
+              if (pendingCount > 0) {
+                onOpenHistory();
+              } else {
+                onNotify('All transactions are up to date.');
+              }
+            }}
             aria-label="Notifications"
             className="relative size-9 flex items-center justify-center cursor-pointer"
           >
@@ -64,7 +71,7 @@ export function HomeHeaderAndServices({
 
           <button
             type="button"
-            onClick={() => onNotify('AI Assistant: Tap any transaction below to inspect clues.')}
+            onClick={() => onNotify('Demo flow: Tap Transfer to pay, then review Recent Transactions.')}
             aria-label="Messages"
             className="size-9 flex items-center justify-center cursor-pointer"
           >
@@ -73,21 +80,41 @@ export function HomeHeaderAndServices({
         </div>
 
         <div className="grid grid-cols-4 gap-2 mt-5">
-          {QUICK_ACTIONS.map((action) => (
-            <button
-              key={action.id}
-              type="button"
-              onClick={() => onNotify(`${action.label} is simulated in this demo.`)}
-              className="flex flex-col items-center justify-center gap-2 py-1 hover:opacity-90 cursor-pointer"
-            >
-              <div className="size-[32px] flex items-center justify-center">
-                <img src={action.icon} alt="" className="max-w-none shrink-0" />
-              </div>
-              <span className="text-[12px] font-medium text-white whitespace-nowrap">
-                {action.label}
-              </span>
-            </button>
-          ))}
+          {QUICK_ACTIONS.map((action) => {
+            const isDemoTransfer = action.id === 'transfer';
+            let actionClass = 'opacity-50 hover:opacity-75';
+            if (isDemoTransfer) {
+              actionClass =
+                'bg-white/15 ring-1 ring-white/75 rounded-xl hover:bg-white/25';
+            }
+
+            return (
+              <button
+                key={action.id}
+                type="button"
+                onClick={() => {
+                  if (isDemoTransfer) {
+                    onOpenTransfer();
+                  } else {
+                    onNotify('Demo focus: Tap Transfer to make a payment.');
+                  }
+                }}
+                className={`relative flex flex-col items-center justify-center gap-2 py-1.5 transition cursor-pointer ${actionClass}`}
+              >
+                {isDemoTransfer && (
+                  <span className="absolute -top-1.5 right-1 px-1.5 py-[1px] rounded-full bg-[#ffd465] text-[#5e3800] text-[8px] font-extrabold uppercase">
+                    Demo
+                  </span>
+                )}
+                <div className="size-[32px] flex items-center justify-center">
+                  <img src={action.icon} alt="" className="max-w-none shrink-0" />
+                </div>
+                <span className="text-[12px] font-medium text-white whitespace-nowrap">
+                  {action.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -112,7 +139,7 @@ export function HomeHeaderAndServices({
                 </button>
               </div>
               <p className="text-[18.5px] font-bold text-[#24242c] tracking-tight leading-tight mt-0.5">
-                {balanceHidden ? '••••••••' : formatVnd(walletBalance)}
+                {balanceDisplay}
               </p>
             </div>
           </div>
@@ -133,37 +160,49 @@ export function HomeHeaderAndServices({
           </button>
         </div>
 
-        {/* MoMo Services 4x3 Grid matching Figma 7:4 */}
+        {/* MoMo Services 4x3 Grid */}
         <div className="bg-white rounded-[16px] p-3.5 shadow-[0_1px_6px_rgba(20,20,30,0.03)]">
-          <div className="flex items-baseline justify-between mb-3.5">
+          <div className="flex items-center justify-between gap-2 mb-3.5">
             <h2 className="text-[15px] font-bold text-[#272732]">MoMo Services</h2>
-            <span className="text-[10px] text-[#7b7b87]">Every day, made easier</span>
+            <span className="px-2 py-0.5 rounded-full bg-[#fdecf6] text-[#ad006c] text-[9.5px] font-semibold">
+              Demo: Tap Transfer ↓
+            </span>
           </div>
 
           <div className="grid grid-cols-4 gap-y-3.5 gap-x-1">
-            {MOMO_SERVICES.map((svc) => (
-              <button
-                key={svc.id}
-                type="button"
-                onClick={() => {
-                  if (svc.id === 'movies') {
-                    onOpenDeals();
-                  } else {
-                    onNotify(`${svc.label} opened in demo mode.`);
-                  }
-                }}
-                className="flex flex-col items-center text-center group cursor-pointer"
-              >
-                <div
-                  className={`size-[32px] rounded-[10px] ${svc.tileBg} flex items-center justify-center group-hover:scale-105 transition`}
+            {MOMO_SERVICES.map((svc) => {
+              const isDemoTransfer = svc.id === 'transfer';
+              let itemOpacityClass = 'opacity-45 hover:opacity-70';
+              let labelClass = 'text-[#5b5b68] font-medium';
+              if (isDemoTransfer) {
+                itemOpacityClass = 'ring-1 ring-[#eab4d3] bg-[#fff7fb] rounded-xl py-1';
+                labelClass = 'text-[#ad006c] font-bold';
+              }
+
+              return (
+                <button
+                  key={svc.id}
+                  type="button"
+                  onClick={() => {
+                    if (isDemoTransfer) {
+                      onOpenTransfer();
+                    } else {
+                      onNotify('Not in demo scope — please tap Transfer.');
+                    }
+                  }}
+                  className={`relative flex flex-col items-center text-center group cursor-pointer transition ${itemOpacityClass}`}
                 >
-                  <img src={svc.icon} alt="" className="max-w-none shrink-0" />
-                </div>
-                <span className="mt-1.5 text-[10.5px] font-medium text-[#3d3d48] leading-[1.2] px-0.5">
-                  {svc.label}
-                </span>
-              </button>
-            ))}
+                  <div
+                    className={`size-[32px] rounded-[10px] ${svc.tileBg} flex items-center justify-center group-hover:scale-105 transition`}
+                  >
+                    <img src={svc.icon} alt="" className="max-w-none shrink-0" />
+                  </div>
+                  <span className={`mt-1.5 text-[10.5px] leading-[1.2] px-0.5 ${labelClass}`}>
+                    {svc.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

@@ -1,4 +1,11 @@
-import type { MccOut, MerchantOut } from '../types/domain';
+import type { Category, MccOut, MerchantOut } from '../types/domain';
+
+export interface VietQrDemoShop {
+  receiver_id: string;
+  display_name: string;
+  hint_label: string;
+  default_note?: string;
+}
 
 /**
  * Seeded MoMo registered merchants matching data/seed/merchants.json.
@@ -51,3 +58,95 @@ export const SEED_MCC_CODES: MccOut[] = [
   { mcc: '4814', description: 'Telecommunication services', category: 'Bills & Utilities' },
   { mcc: '6513', description: 'Real estate rentals', category: 'Housing & Rent' },
 ];
+
+/**
+ * Unregistered VietQR / local shop receivers matching data/seed/scenarios.json
+ * and crowd_aggregates.json so blank Business Type (MCC) demonstrates AI & memory.
+ */
+export const VIETQR_DEMO_SHOPS: VietQrDemoShop[] = [
+  {
+    receiver_id: 'BANK_970436_0123456789',
+    display_name: 'NGUYEN THI HOA',
+    hint_label: 'VietQR Stall (popular lunch spot)',
+    default_note: 'TRAN MINH TRAC chuyen tien',
+  },
+  {
+    receiver_id: 'BANK_970418_0765432101',
+    display_name: 'VO VAN HUNG',
+    hint_label: 'VietQR Coffee (medium confidence)',
+    default_note: 'TRAN MINH TRAC cafe',
+  },
+  {
+    receiver_id: 'BANK_970415_0905111222',
+    display_name: 'HOANG VAN NAM',
+    hint_label: 'VietQR Shop (weak history)',
+  },
+  {
+    receiver_id: 'BANK_970407_0988777666',
+    display_name: 'LE THI HONG',
+    hint_label: 'VietQR Transfer (mixed labels)',
+  },
+  {
+    receiver_id: 'BANK_970441_0911222333',
+    display_name: 'NGUYEN VAN PHUC',
+    hint_label: 'New VietQR Account (no crowd history)',
+  },
+  {
+    receiver_id: 'BANK_970436_0345678123',
+    display_name: 'NGUYEN THI THU',
+    hint_label: 'VietQR Local Market',
+  },
+  {
+    receiver_id: 'BANK_970415_0356789012',
+    display_name: 'LE MINH KHOA',
+    hint_label: 'VietQR Motorbike Ride',
+  },
+];
+
+export const MOCK_RECEIVER_OUTCOMES: Record<
+  string,
+  { state: 'AUTO_LABELED' | 'UNCLASSIFIED'; category: Category | null; isSuggested: boolean; suggestedButtons: Category[] }
+> = {
+  BANK_970436_0123456789: {
+    state: 'AUTO_LABELED',
+    category: 'Food & Drink',
+    isSuggested: false,
+    suggestedButtons: [],
+  },
+  BANK_970418_0765432101: {
+    state: 'AUTO_LABELED',
+    category: 'Food & Drink',
+    isSuggested: true,
+    suggestedButtons: [],
+  },
+  BANK_970436_0345678123: {
+    state: 'AUTO_LABELED',
+    category: 'Groceries & Market',
+    isSuggested: false,
+    suggestedButtons: [],
+  },
+  BANK_970415_0356789012: {
+    state: 'AUTO_LABELED',
+    category: 'Transport',
+    isSuggested: false,
+    suggestedButtons: [],
+  },
+  BANK_970415_0905111222: {
+    state: 'UNCLASSIFIED',
+    category: null,
+    isSuggested: false,
+    suggestedButtons: ['Personal transfer', 'Food & Drink', 'Shopping'],
+  },
+  BANK_970407_0988777666: {
+    state: 'UNCLASSIFIED',
+    category: null,
+    isSuggested: false,
+    suggestedButtons: ['Food & Drink', 'Shopping', 'Personal transfer'],
+  },
+  BANK_970441_0911222333: {
+    state: 'UNCLASSIFIED',
+    category: null,
+    isSuggested: false,
+    suggestedButtons: ['Personal transfer', 'Food & Drink', 'Other'],
+  },
+};
