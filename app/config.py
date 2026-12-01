@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     SCORE_MEDIUM: float = Field(default=0.50, ge=0, le=1)
     MIN_SENDERS_HIGH: int = Field(default=15, ge=0)
     MIN_AGREEMENT_HIGH: float = Field(default=0.60, ge=0, le=1)
+    # shortcut: added by C for WP4, A to reconcile. Reasons: fewer senders than this is always Low
+    # (makes the weak scenario a code decision); the spec says "conflicting" with no number.
+    MIN_SENDERS_ASK: int = Field(default=10, ge=0)
+    CONFLICT_MARGIN: float = Field(default=0.15, ge=0, le=1)
  
     # --- tap promotion into crowd data (DRAFT, lowered for the demo, see data/seed/README.md) ---
     PROMOTION_MIN_SENDERS: int = Field(default=6, ge=1)
