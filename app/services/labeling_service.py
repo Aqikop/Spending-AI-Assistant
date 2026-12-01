@@ -65,11 +65,51 @@ class LabelingService:
         return self.label_transaction(session_id, txn)
 
     def label_transaction(self, session_id: str, txn: TransactionIn) -> LabeledTransaction:
-        """Run the chain. Raises AIUnavailableError or AIRequiredError, and saves nothing then."""
-    def list_transactions(self, session_id: str) -> list[LabeledTransaction]: ...
-    def get_transaction_detail(self, session_id: str, transaction_id: str) -> TransactionDetailOut: ...
-    def list_pending(self, session_id: str) -> list[PendingItemOut]: ...
-    def apply_user_label(self, session_id: str, label: LabelIn) -> LabeledTransaction: ...
-    def spending_summary(self, session_id: str) -> list[CategoryTotalOut]: ...
-    def age_unclassified(self, session_id: str, days: int) -> list[LabeledTransaction]: ...
-    def reset_session(self, session_id: str) -> None: ...
+        """Run the chain. Raises AIUnavailableError, AIRequiredError or ChainIncompleteError,
+        and saves nothing then.
+
+        Nothing is saved on error because the save comes after the chain returns.
+        """
+        ctx = PipelineContext(session_id=session_id, transaction=txn)
+        result = run_chain(ctx, self._handlers)  # handlers fill ctx in place, so ctx.bundle is set
+        self._transactions.save(session_id, result, ctx.bundle)
+        return result
+
+    def list_transactions(self, session_id: str) -> list[LabeledTransaction]:
+        return self._transactions.list(session_id)
+
+    def get_transaction_detail(self, session_id: str, transaction_id: str) -> TransactionDetailOut:
+        item = self._transactions.get(session_id, transaction_id)
+        if item is None:
+            raise NotFoundError(f"unknown transaction {transaction_id!r}")
+        bundle = self._transactions.get_bundle(session_id, transaction_id)
+        return TransactionDetailOut(labeled=item, bundle=bundle)
+
+    def list_pending(self, session_id: str) -> list[PendingItemOut]:
+        raise NotImplementedError("WP6")
+
+    def apply_user_label(self, session_id: str, label: LabelIn) -> LabeledTransaction:
+        raise NotImplementedError("WP6")
+
+    def spending_summary(self, session_id: str) -> list[CategoryTotalOut]:
+        """Totals per category for the month of demo_today. An UNCLASSIFIED item has no category
+        yet, so it is not counted until aging gives it Other."""
+        today = self._meta.demo_today()
+        totals: Counter[Category] = Counter()
+        counts: Counter[Category] = Counter()
+        for item in self._transactions.list(session_id):
+            ts = item.transaction.timestamp
+            if item.category is None or (ts.year, ts.month) != (today.year, today.month):
+                continue
+            totals[item.category] += item.transaction.amount
+            counts[item.category] += 1
+        return [
+            CategoryTotalOut(category=c, total=t, count=counts[c]) for c, t in totals.most_common()
+        ]
+
+    def age_unclassified(self, session_id: str, days: int) -> list[LabeledTransaction]:
+        raise NotImplementedError("WP6")
+
+    def reset_session(self, session_id: str) -> None:
+        self._sessions.delete(session_id)
+        self._sessions.ensure(session_id)  # reset = delete, then reload the demo month
