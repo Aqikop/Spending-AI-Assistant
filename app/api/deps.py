@@ -35,11 +35,12 @@ def get_session_id(request: Request, response: Response) -> str:
 
 
 def get_labeling_service() -> LabelingService:
+    settings = get_settings()
     memory, crowd = MemoryRepo(), CrowdRepo()
-    handlers = build_chain(get_settings(), None, None, MerchantRepo(), memory, crowd)
+    handlers = build_chain(settings, None, None, MerchantRepo(), memory, crowd)
     return LabelingService(
         handlers, TransactionRepo(), memory, crowd, UserRepo(), SessionRepo(), ScenarioRepo(),
-        MetaRepo(),
+        MetaRepo(), settings,
     )
 
 

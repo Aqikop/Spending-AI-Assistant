@@ -70,6 +70,22 @@ def should_promote(stats: CrowdStats, category: Category, settings: Settings) ->
     )
 
 
+def stats_with_tap(stats: CrowdStats | None, category: Category) -> CrowdStats:
+    """What the crowd data would be with one more sender who chose `category`. Writes nothing.
+
+    Counts are recovered from the stored shares (count / senders), then shares are redone the
+    way CrowdRepo.get_stats does it, to 4 places.
+    """
+    if stats is None:
+        return CrowdStats(distinct_senders=1, label_distribution={category: 1.0})
+    old = stats.distinct_senders
+    counts = {c: round(share * old) for c, share in stats.label_distribution.items()}
+    counts[category] = counts.get(category, 0) + 1
+    new = old + 1
+    shares = {c: round(n / new, 4) for c, n in sorted(counts.items(), key=lambda x: -x[1])}
+    return stats.model_copy(update={"distinct_senders": new, "label_distribution": shares})
+
+
 class GuardHandler:
     """Last handler for AI decisions. Always sets ctx.result, so the chain always ends here."""
 

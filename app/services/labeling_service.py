@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import timedelta
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
@@ -17,10 +18,13 @@ from app.domain.models import (
     TransactionDetailOut,
     TransactionIn,
 )
+from app.domain.states import Source, State
 from app.pipeline.chain import run_chain
+from app.pipeline.guard import should_promote, stats_with_tap
 from app.services.errors import NotFoundError
 
 if TYPE_CHECKING:
+    from app.config import Settings
     from app.pipeline.chain import Handler
     from app.repositories.crowd import CrowdRepo
     from app.repositories.memory import MemoryRepo
@@ -42,6 +46,7 @@ class LabelingService:
         sessions: SessionRepo,
         scenarios: ScenarioRepo,
         meta: MetaRepo,
+        settings: Settings,
     ) -> None:
         self._handlers = handlers
         self._transactions = transactions
@@ -51,6 +56,7 @@ class LabelingService:
         self._sessions = sessions
         self._scenarios = scenarios
         self._meta = meta
+        self._settings = settings
 
     def list_scenarios(self) -> list[ScenarioOut]:
         return self._scenarios.list_all()
@@ -86,10 +92,33 @@ class LabelingService:
         return TransactionDetailOut(labeled=item, bundle=bundle)
 
     def list_pending(self, session_id: str) -> list[PendingItemOut]:
-        raise NotImplementedError("WP6")
+        """UNCLASSIFIED items, most distinct senders first (oldest first on ties)."""
+        out: list[PendingItemOut] = []
+        for item in self._transactions.list_unclassified(session_id):
+            stats = self._crowd.get_stats(session_id, item.transaction.receiver.receiver_id)
+            buttons = item.decision.suggested_buttons if item.decision else []
+            out.append(PendingItemOut(
+                labeled=item, suggested_buttons=buttons,
+                receiver_sender_count=stats.distinct_senders if stats else 0))
+        return sorted(out, key=lambda p: -p.receiver_sender_count)  # sorted() is stable
 
     def apply_user_label(self, session_id: str, label: LabelIn) -> LabeledTransaction:
-        raise NotImplementedError("WP6")
+        """A tap always goes to user memory. It reaches the crowd only if the receiver's crowd
+        data, with this tap included, passes the promotion rule."""
+        item = self._transactions.get(session_id, label.transaction_id)
+        if item is None:
+            raise NotFoundError(f"unknown transaction {label.transaction_id!r}")
+        receiver_id = item.transaction.receiver.receiver_id
+        updated = item.model_copy(update={
+            "state": State.USER_LABELED, "category": label.category,
+            "is_suggested": False, "source": Source.USER})
+        self._transactions.save(session_id, updated)
+        self._memory.set_label(session_id, receiver_id, label.category)
+        stats = stats_with_tap(self._crowd.get_stats(session_id, receiver_id), label.category)
+        if should_promote(stats, label.category, self._settings):
+            self._crowd.add_tap(
+                session_id, receiver_id, item.transaction.sender.user_id, label.category)
+        return updated
 
     def spending_summary(self, session_id: str) -> list[CategoryTotalOut]:
         """Totals per category for the month of demo_today. An UNCLASSIFIED item has no category
@@ -108,7 +137,19 @@ class LabelingService:
         ]
 
     def age_unclassified(self, session_id: str, days: int) -> list[LabeledTransaction]:
-        raise NotImplementedError("WP6")
+        """Fast-forward the demo clock by `days`. Items waiting at least UNCLASSIFIED_AGING_DAYS
+        become AUTO_LABELED, Other, is_suggested, and leave the pending list. Returns them."""
+        now = self._meta.demo_today() + timedelta(days=days)
+        wait = timedelta(days=self._settings.UNCLASSIFIED_AGING_DAYS)
+        aged: list[LabeledTransaction] = []
+        for item in self._transactions.list_unclassified(session_id):
+            if item.transaction.timestamp.date() + wait > now:
+                continue
+            item = item.model_copy(update={
+                "state": State.AUTO_LABELED, "category": Category.OTHER, "is_suggested": True})
+            self._transactions.save(session_id, item)
+            aged.append(item)
+        return aged
 
     def reset_session(self, session_id: str) -> None:
         self._sessions.delete(session_id)
