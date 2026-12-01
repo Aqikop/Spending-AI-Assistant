@@ -1,6 +1,9 @@
 """LiveEngine: prompt, tool loop (max 1 call), validate, retry once."""
 
 # app/engines/live.py  (only the pieces asked for: prompt, parsing, one helper)
+# Score bands below must match Settings.SCORE_HIGH / SCORE_MEDIUM.
+# If either changes, update this text and bump PROMPT_VERSION.
+
 from __future__ import annotations
 
 import json

@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
+from app.config import get_settings
 from app.domain.models import AdviceDraft, AdviceSummary, VoucherOut
 
 if TYPE_CHECKING:
@@ -16,17 +17,23 @@ class AdviceGenerator(Protocol):
 
 
 class LiveAdviceGenerator:
-    def __init__(self, gateway: LLMGateway) -> None: ...
+    def __init__(self, gateway: LLMGateway) -> None:
+        self._gateway = gateway
 
     def generate(self, summary: AdviceSummary, vouchers: list[VoucherOut]) -> AdviceDraft:
-        """One call through the gateway, schema-checked, one retry on bad JSON, then AIUnavailableError."""
+        raise NotImplementedError("WP7, owner A")
 
 
 class ReplayAdviceGenerator:
-    def __init__(self, fixtures_path: Path) -> None: ...
+    def __init__(self, fixtures_path: Path) -> None:
+        self._path = fixtures_path
 
     def generate(self, summary: AdviceSummary, vouchers: list[VoucherOut]) -> AdviceDraft:
-        """Stored first-load advice. Raises AIRequiredError for anything else."""
+        raise NotImplementedError("WP7, owner A")
 
 
-def build_advice_generator(run_mode: str) -> AdviceGenerator: ...
+
+
+def build_advice_generator(run_mode: str) -> AdviceGenerator:
+    """Replay only until WP7; run_mode is ignored on purpose."""
+    return ReplayAdviceGenerator(get_settings().RECORDED_DIR)

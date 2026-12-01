@@ -49,3 +49,7 @@ def get_advice_service() -> AdviceService:
         TransactionRepo(), UserRepo(), VoucherRepo(),
         build_advice_generator(settings.RUN_MODE), settings,
     )
+
+def get_merchant_repo() -> MerchantRepo:
+     return MerchantRepo()
+
