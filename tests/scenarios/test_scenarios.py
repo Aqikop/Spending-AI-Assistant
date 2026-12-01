@@ -59,11 +59,12 @@ class FakeAI:
 
 def service(db: Path, ai: Handler) -> LabelingService:
     crowd = CrowdRepo(db)
-    guard = GuardHandler(crowd, Settings(_env_file=None))  # type: ignore[call-arg]
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+    guard = GuardHandler(crowd, settings)
     SessionRepo(db).ensure("s")
     return LabelingService(
         [ai, guard], TransactionRepo(db), MemoryRepo(db), crowd, UserRepo(db),
-        SessionRepo(db), ScenarioRepo(db), MetaRepo(db))
+        SessionRepo(db), ScenarioRepo(db), MetaRepo(db), settings)
 
 
 @pytest.mark.parametrize("scenario_id, score, state, category, confidence", [
