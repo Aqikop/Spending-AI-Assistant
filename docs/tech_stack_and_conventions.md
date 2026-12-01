@@ -261,7 +261,9 @@ Selected by one env var, `RUN_MODE`. Never put an API key in the zip. The README
 | `GEMINI_MODEL`, `BEDROCK_MODEL_ID`                 | set after checking the account         |
 | `LLM_DAILY_CALL_CAP`                               | set from the real free-tier limit      |
 | `SCORE_HIGH`, `SCORE_MEDIUM`                       | 0.80, 0.50                             |
+| `MIN_SENDERS_ASK`                                  | 10 (fewer senders is always Low)       |
 | `MIN_SENDERS_HIGH`                                 | 15                                     |
+| `CONFLICT_MARGIN`                                  | 0.15                                   |
 | `MIN_AGREEMENT_HIGH`                               | 0.60                                   |
 | `PROMOTION_MIN_SENDERS`, `PROMOTION_MIN_AGREEMENT` | lowered for the demo, stated in README |
 | `UNCLASSIFIED_AGING_DAYS`                          | N, to be decided                       |
