@@ -6,24 +6,21 @@ import {
   listTransactions,
   listVouchers,
   resetDemoSession,
+  submitTransaction,
   submitUserLabel,
 } from './api/spending';
-import { DealsTab } from './components/DealsTab';
-import { FinanceTab } from './components/FinanceTab';
-import { HistoryTab } from './components/HistoryTab';
-import { HomeExtras } from './components/HomeExtras';
-import { HomeHeaderAndServices } from './components/HomeHeaderAndServices';
-import { LoginScreen } from './components/LoginScreen';
-import { MeTab } from './components/MeTab';
+import { AppTabContent } from './components/AppTabContent';
 import { HomePageLayout } from './components/HomePageLayout';
-import { RecentTransactionsCard } from './components/RecentTransactionsCard';
+import { LoginScreen } from './components/LoginScreen';
 import { TransactionDetailSheet } from './components/TransactionDetailSheet';
+import { TransactionPage } from './components/TransactionPage';
 import type {
   AdviceResponse,
   AppTab,
   AuthSession,
   Category,
   LabeledTransaction,
+  TransactionIn,
   VoucherDisplay,
 } from './types/domain';
 
@@ -34,6 +31,7 @@ export function App() {
   const [adviceData, setAdviceData] = useState<AdviceResponse | null>(null);
   const [allVouchers, setAllVouchers] = useState<VoucherDisplay[]>([]);
   const [selectedTx, setSelectedTx] = useState<LabeledTransaction | null>(null);
+  const [showTransferPage, setShowTransferPage] = useState(false);
   const [homeSearch, setHomeSearch] = useState('');
   const [savingId, setSavingId] = useState<string | null>(null);
   const [loadingAdvice, setLoadingAdvice] = useState(false);
@@ -66,6 +64,7 @@ export function App() {
     const auth = await loginUser(phone, password);
     setSession(auth);
     setActiveTab('home');
+    setShowTransferPage(false);
     await loadWorkspaceData();
   }
 
@@ -73,10 +72,14 @@ export function App() {
     await logoutUser();
     setSession(null);
     setSelectedTx(null);
+    setShowTransferPage(false);
   }
 
-  async function handleSelectCategory(transactionId: string, category: Category) {
-    if (!session) return;
+  async function handleSelectCategory(
+    transactionId: string,
+    category: Category,
+  ): Promise<LabeledTransaction | null> {
+    if (!session) return null;
     setSavingId(transactionId);
     try {
       const updated = await submitUserLabel(transactionId, category);
@@ -92,9 +95,29 @@ export function App() {
       const nextAdvice = await getSpendingAdvice(false);
       setAdviceData(nextAdvice);
       showToast(`Saved as "${category}" · Remembered for future payments`);
+      return refreshedItem;
     } finally {
       setSavingId(null);
     }
+  }
+
+  async function handleCreateTransaction(txn: TransactionIn): Promise<LabeledTransaction> {
+    const created = await submitTransaction(txn);
+    const updatedList = await listTransactions();
+    setTransactions(updatedList);
+    setSession((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        user: {
+          ...prev.user,
+          wallet_balance: Math.max(0, prev.user.wallet_balance - txn.amount),
+        },
+      };
+    });
+    const nextAdvice = await getSpendingAdvice(false);
+    setAdviceData(nextAdvice);
+    return created;
   }
 
   async function handleRefreshAdvice() {
@@ -116,7 +139,10 @@ export function App() {
       const resetTxs = await resetDemoSession();
       setTransactions(resetTxs);
       setSelectedTx(null);
+      setShowTransferPage(false);
       setClaimedVouchers(new Set());
+      const freshAuth = await loginUser(session.user.phone_number, '');
+      setSession(freshAuth);
       const nextAdvice = await getSpendingAdvice(false);
       setAdviceData(nextAdvice);
       showToast('Demo session reset to initial November data');
@@ -163,13 +189,29 @@ export function App() {
     return <LoginScreen onLogin={handleLogin} />;
   }
 
-  const tabTitles: Record<AppTab, string> = {
-    home: 'Home',
-    deals: 'Deals & Vouchers',
-    history: 'Transaction History',
-    finance: 'Manage Spending',
-    me: 'My MoMo',
-  };
+  function renderOverlay() {
+    if (showTransferPage && session) {
+      return (
+        <TransactionPage
+          userId={session.user.user_id}
+          walletBalance={session.user.wallet_balance}
+          onSubmitTransaction={handleCreateTransaction}
+          onQuickSelectCategory={handleSelectCategory}
+          onClose={() => setShowTransferPage(false)}
+        />
+      );
+    }
+    return (
+      <TransactionDetailSheet
+        item={selectedTx}
+        onClose={() => setSelectedTx(null)}
+        onSelectCategory={async (transactionId, category) => {
+          await handleSelectCategory(transactionId, category);
+        }}
+        saving={savingId !== null}
+      />
+    );
+  }
 
   return (
     <HomePageLayout
@@ -177,102 +219,36 @@ export function App() {
       onChangeTab={setActiveTab}
       pendingCount={pendingCount}
       toast={toast}
-      overlay={
-        <TransactionDetailSheet
-          item={selectedTx}
-          onClose={() => setSelectedTx(null)}
-          onSelectCategory={handleSelectCategory}
-          saving={savingId !== null}
-        />
-      }
+      overlay={renderOverlay()}
     >
-      {activeTab !== 'home' && (
-        <div className="bg-[#ad006c] px-4 py-3 text-white flex items-center justify-between">
-          <h1 className="text-[17px] font-bold tracking-tight">{tabTitles[activeTab]}</h1>
-          {pendingCount > 0 && activeTab !== 'history' && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('history')}
-              className="px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[10.5px] font-semibold cursor-pointer"
-            >
-              {pendingCount} needs review
-            </button>
-          )}
-        </div>
-      )}
-
-      {activeTab === 'home' && (
-        <>
-          <HomeHeaderAndServices
-            walletBalance={session.user.wallet_balance}
-            searchQuery={homeSearch}
-            onSearchChange={setHomeSearch}
-            pendingCount={pendingCount}
-            onNotify={showToast}
-            onOpenHistory={() => setActiveTab('history')}
-            onOpenDeals={() => setActiveTab('deals')}
-          />
-
-          <div className="px-4 pt-4 space-y-4">
-            <RecentTransactionsCard
-              transactions={homeFilteredTransactions}
-              pendingCount={pendingCount}
-              onSelectTransaction={setSelectedTx}
-              onQuickLabel={handleSelectCategory}
-              onOpenHistory={() => setActiveTab('history')}
-              savingId={savingId}
-            />
-
-            <HomeExtras
-              onOpenFinance={() => setActiveTab('finance')}
-              onOpenDeals={() => setActiveTab('deals')}
-              onNotify={showToast}
-              recommendedVouchers={adviceData?.vouchers ?? []}
-            />
-          </div>
-        </>
-      )}
-
-      {activeTab === 'deals' && (
-        <DealsTab
-          recommendedVouchers={adviceData?.vouchers ?? []}
-          allVouchers={allVouchers}
-          claimedVouchers={claimedVouchers}
-          onToggleClaim={handleToggleClaimVoucher}
-        />
-      )}
-
-      {activeTab === 'history' && (
-        <HistoryTab
-          transactions={transactions}
-          onSelectTransaction={setSelectedTx}
-          onQuickLabel={handleSelectCategory}
-          savingId={savingId}
-        />
-      )}
-
-      {activeTab === 'finance' && (
-        <FinanceTab
-          adviceData={adviceData}
-          loading={loadingAdvice}
-          onRefreshAdvice={handleRefreshAdvice}
-          onOpenDeals={() => setActiveTab('deals')}
-          claimedVouchers={claimedVouchers}
-          onToggleClaimVoucher={handleToggleClaimVoucher}
-        />
-      )}
-
-      {activeTab === 'me' && (
-        <MeTab
-          user={session.user}
-          userMemoryCount={getSavedUserMemoryCount()}
-          autoLabeledCount={autoLabeledCount}
-          unclassifiedCount={pendingCount}
-          onResetSession={handleResetSession}
-          onSignOut={handleSignOut}
-          resetting={resetting}
-        />
-      )}
+      <AppTabContent
+        activeTab={activeTab}
+        user={session.user}
+        transactions={transactions}
+        homeFilteredTransactions={homeFilteredTransactions}
+        adviceData={adviceData}
+        allVouchers={allVouchers}
+        claimedVouchers={claimedVouchers}
+        homeSearch={homeSearch}
+        pendingCount={pendingCount}
+        autoLabeledCount={autoLabeledCount}
+        userMemoryCount={getSavedUserMemoryCount()}
+        savingId={savingId}
+        loadingAdvice={loadingAdvice}
+        resetting={resetting}
+        onChangeTab={setActiveTab}
+        onSearchChange={setHomeSearch}
+        onNotify={showToast}
+        onOpenTransfer={() => setShowTransferPage(true)}
+        onSelectTransaction={setSelectedTx}
+        onQuickLabel={async (transactionId, category) => {
+          await handleSelectCategory(transactionId, category);
+        }}
+        onRefreshAdvice={handleRefreshAdvice}
+        onToggleClaimVoucher={handleToggleClaimVoucher}
+        onResetSession={handleResetSession}
+        onSignOut={handleSignOut}
+      />
     </HomePageLayout>
   );
 }

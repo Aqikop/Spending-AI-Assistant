@@ -155,9 +155,11 @@ The guard assigns the final level and action. It reads `distinct_senders` and cr
 | Score 0.80 or above                               | Candidate for High                             |
 | Score 0.50 to 0.79                                | Medium: `SUGGESTED`                            |
 | Score below 0.50                                  | Low: `UNCLASSIFIED`, category forced to `null` |
-| `distinct_senders` below `MIN_SENDERS_HIGH` (15)  | Cannot be High                                 |
-| Crowd agreement below `MIN_AGREEMENT_HIGH` (0.60) | Cannot be High                                 |
-| Conflicting crowd labels                          | Capped at Low                                  |
+| `distinct_senders` below `MIN_SENDERS_HIGH` (15)  | Capped at Medium                               |
+| Crowd agreement below `MIN_AGREEMENT_HIGH` (0.60) | Capped at Medium (agreement = crowd share of the AI's category) |
+| No crowd data for the receiver                    | Capped at Low                                  |
+| `distinct_senders` below `MIN_SENDERS_ASK` (10)   | Capped at Low (thin crowd data)                |
+| Conflicting crowd labels: top two shares less than `CONFLICT_MARGIN` (0.15) apart | Capped at Low |
 
 All thresholds live in `config.py`. Draft values are tuned on the seed data on Day 4.
 
