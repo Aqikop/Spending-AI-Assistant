@@ -7,6 +7,7 @@ import hashlib
 import json
 import threading
 from collections import OrderedDict
+from typing import Any
 
 from app.domain.models import CrowdStats, EvidenceBundle
 
@@ -44,10 +45,10 @@ class ResponseCache:
         if max_entries < 1:
             raise ValueError("max_entries must be >= 1")
         self._max = max_entries
-        self._data: OrderedDict[str, dict] = OrderedDict()
+        self._data: OrderedDict[str, dict[str, Any]] = OrderedDict()
         self._lock = threading.Lock()
 
-    def get(self, key: str) -> dict | None:
+    def get(self, key: str) -> dict[str, Any] | None:
         with self._lock:
             value = self._data.get(key)
             if value is None:
@@ -55,7 +56,7 @@ class ResponseCache:
             self._data.move_to_end(key)
             return copy.deepcopy(value)
 
-    def put(self, key: str, value: dict) -> None:
+    def put(self, key: str, value: dict[str, Any]) -> None:
         with self._lock:
             self._data[key] = copy.deepcopy(value)
             self._data.move_to_end(key)

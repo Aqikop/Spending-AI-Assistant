@@ -107,19 +107,20 @@ Model IDs and limits live in `config.py`, never in these files.
 
 | File           | Contains                                                                                                                         | Pure? |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `summary.py`   | Category table (spent, share of spending, share of income, change vs last month), `cuttable` flags, compact summary for the AI   | Yes   |
+| `tables.py`    | Category table (spent, share of spending, share of income, change vs last month), `cuttable` flags, compact summary for the AI   | Yes   |
 | `validator.py` | Checks on the AI answer: categories allowed and cuttable, voucher ids on the list, at most 3 vouchers, numbers match the summary | Yes   |
-| `advisor.py`   | The AI call for advice and voucher picks, through `LLMGateway`. One retry, then "AI unavailable"                                 | No    |
+| `generator.py` | The AI call for advice and voucher picks, through `LLMGateway`. One retry, then "AI unavailable"                                 | No    |
 
 Fixed costs (not cuttable): Housing & Rent, Bills & Utilities, Health & Education **[Confirm]**.
 
 ### 3.7 `app/domain/`: types only, no I/O (owner A)
 
-| File            | Contains                                                                                                                                    |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `categories.py` | The `Category` enum, the single source of the 10 labels. `allowed_categories` is generated from it                                          |
-| `states.py`     | `AUTO_LABELED`, `SUGGESTED`, `UNCLASSIFIED`, `USER_LABELED`, and the transition table                                                       |
-| `models.py`     | Pydantic v2 models: `TransactionIn`, `EvidenceBundle`, `CrowdStats`, `Decision`, `LabeledTransaction`, API in/out models, `PipelineContext` |
+| File            | Contains                                                                                                                                                                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `categories.py` | The `Category` enum, the single source of the 10 labels. `allowed_categories` is generated from it                                                                                                                                           |
+| `states.py`     | `AUTO_LABELED`, `SUGGESTED`, `UNCLASSIFIED`, `USER_LABELED`, and the transition table                                                                                                                                                        |
+| `models.py`     | Pydantic v2 models: `TransactionIn`, `EvidenceBundle`, `CrowdStats`, `Decision`, `LabeledTransaction`, API in/out models, `PipelineContext`                                                                                                  |
+| `errors.py`     | `AIUnavailableError` (every provider failed, daily cap hit, or output invalid after one retry) and `AIRequiredError` (replay mode, no stored answer). `create_app` maps both to HTTP 503 with an `ErrorOut` body |
 
 Changes to this folder are never a side effect of another task. Make them in their own commit and update `agent_io_spec.md`.
 

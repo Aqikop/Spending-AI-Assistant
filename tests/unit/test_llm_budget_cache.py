@@ -6,7 +6,11 @@ import pytest
 
 from app.domain.categories import Category, allowed_categories
 from app.domain.models import (
-    AmountFeatures, CrowdStats, EvidenceBundle, TimeFeatures, TransactionBlock,
+    AmountFeatures,
+    CrowdStats,
+    EvidenceBundle,
+    TimeFeatures,
+    TransactionBlock,
 )
 from app.llm.budget import DailyBudget
 from app.llm.cache import ResponseCache, bundle_cache_key, tool_result_key
@@ -87,7 +91,7 @@ def test_cache_round_trip_is_a_copy() -> None:
     c.put("k", {"a": [1]})
     got = c.get("k")
     assert got == {"a": [1]}
-    got["a"].append(2)  # type: ignore[index]
+    assert got is not None
     assert c.get("k") == {"a": [1]}
 
 

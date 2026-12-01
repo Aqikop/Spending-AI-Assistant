@@ -5,10 +5,18 @@ from __future__ import annotations
 
 import json
 import re
+from typing import TYPE_CHECKING, Any
 
 from pydantic import ValidationError
 
-from app.domain.models import CrowdStats, Decision, EvidenceBundle
+from app.domain.errors import AIUnavailableError
+from app.domain.models import CrowdStats, Decision, EvidenceBundle, ToolTraceEntry
+from app.engines.tools import TOOL_DEFS, ToolFn, summarize_result
+from app.llm.cache import bundle_cache_key, tool_result_key
+from app.llm.gateway import ToolRequest
+
+if TYPE_CHECKING:
+    from app.llm.gateway import LLMGateway
 
 # Fields the AI must not set. The guard and the engine own them.
 _NOT_FROM_AI = ("confidence", "action", "proposed_action", "tool_trace", "used_tool")
@@ -50,6 +58,47 @@ _OUTPUT_SPEC = """Answer with one JSON object and nothing else (no markdown):
 }"""
 
 
+# Bump when any prompt text changes. It goes into the cache salt, so old answers stop matching.
+PROMPT_VERSION = "1"
+
+_RETRY_HINT = "\n\nYour last answer was not valid. Answer with the JSON object only, exactly as specified."
+
+
+def _retry_key(key: str, attempt: int) -> str:
+    """A retry must not hit the cached bad answer from the first try."""
+    return key if attempt == 0 else key + ":retry"
+
+
+def _decision_schema(allowed: list[str]) -> dict[str, Any]:
+    """Schema for call 2 (schema mode, no tools). Only the fields the AI is allowed to fill."""
+    cat = {"type": "string", "enum": allowed}
+    return {
+        "type": "object",
+        "properties": {
+            "transaction_id": {"type": "string"},
+            "category": {**cat, "nullable": True},
+            "confidence_score": {"type": "number"},
+            "reason": {"type": "string"},
+            "clues_used": {"type": "array", "items": {
+                "type": "object",
+                "properties": {
+                    "clue": {"type": "string"},
+                    "detail": {"type": "string"},
+                    "weight": {"type": "string", "enum": ["strong", "supporting", "weak"]},
+                },
+                "required": ["clue", "detail", "weight"],
+            }},
+            "alternatives": {"type": "array", "items": {
+                "type": "object",
+                "properties": {"category": cat, "score": {"type": "number"}},
+                "required": ["category", "score"],
+            }},
+            "suggested_buttons": {"type": "array", "items": cat},
+        },
+        "required": ["transaction_id", "category", "confidence_score", "reason"],
+    }
+
+
 def _crowd_json(stats: CrowdStats | None) -> str:
     if stats is None:
         return json.dumps({"distinct_senders": 0, "note": "No crowd data for this receiver."})
@@ -58,6 +107,55 @@ def _crowd_json(stats: CrowdStats | None) -> str:
 
 class LiveEngine:
     # __init__ and decide() unchanged from the stub
+    def __init__(self, gateway: LLMGateway, tools: dict[str, ToolFn], *, model_id: str = "") -> None:
+        self._gateway = gateway
+        self._tools = tools
+        self._tool_defs = [d for d in TOOL_DEFS if d["name"] in tools]
+        self._salt = f"{PROMPT_VERSION}:{model_id}"
+
+    def decide(self, session_id: str, bundle: EvidenceBundle) -> Decision:
+        """Call 1 (tools, no schema). If the model asks for the tool: run it once, then call 2
+        (schema, no tools). One retry per call. Anything still invalid raises AIUnavailableError."""
+        key = bundle_cache_key(bundle, self._salt)
+        for attempt in range(2):
+            prompt = self._build_prompt(bundle) + (_RETRY_HINT if attempt else "")
+            out = self._gateway.generate_step(prompt, self._tool_defs, _retry_key(key, attempt))
+            if isinstance(out, ToolRequest):
+                if out.name in self._tools:
+                    return self._decide_with_tool(session_id, bundle, key, out.name)
+                continue  # unknown tool name: counts as invalid, never run
+            raw = self._extract_json(out)
+            decision = self._parse_decision(raw) if raw is not None else None
+            if decision is not None:
+                return self._finish(decision, bundle, used_tool=False, trace=[])
+        raise AIUnavailableError("AI returned no valid answer after one retry")
+
+    def _decide_with_tool(
+        self, session_id: str, bundle: EvidenceBundle, key: str, tool_name: str
+    ) -> Decision:
+        # receiver_id comes from the bundle, never from anything the model wrote.
+        stats = self._tools[tool_name](session_id, bundle.transaction.receiver_id)
+        key2 = tool_result_key(key, stats)
+        schema = _decision_schema(bundle.allowed_categories)
+        for attempt in range(2):  # the tool is not run again on a retry
+            prompt = self._build_prompt(bundle, stats, tool_ran=True) + (_RETRY_HINT if attempt else "")
+            raw = self._gateway.generate_json(prompt, schema, _retry_key(key2, attempt))
+            decision = self._parse_decision(raw)
+            if decision is not None:
+                trace = [ToolTraceEntry(tool=tool_name, result_summary=summarize_result(stats))]
+                return self._finish(decision, bundle, used_tool=True, trace=trace)
+        raise AIUnavailableError("AI returned no valid answer after the tool call and one retry")
+
+    @staticmethod
+    def _finish(
+        decision: Decision, bundle: EvidenceBundle, *, used_tool: bool, trace: list[ToolTraceEntry]
+    ) -> Decision:
+        """The engine knows what happened. The model's own copies of these fields are not trusted."""
+        return decision.model_copy(update={
+            "transaction_id": bundle.transaction.transaction_id,
+            "used_tool": used_tool,
+            "tool_trace": trace,
+        })
 
     def _build_prompt(
         self,
@@ -83,7 +181,7 @@ class LiveEngine:
         return "\n\n".join(parts)
 
     @staticmethod
-    def _extract_json(text: str) -> dict | None:
+    def _extract_json(text: str) -> dict[str, Any] | None:
         """Call 1 is plain text (no schema when tools are on). Strip fences, find the object."""
         cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.IGNORECASE)
         for candidate in (cleaned, cleaned[cleaned.find("{"): cleaned.rfind("}") + 1]):
@@ -95,7 +193,7 @@ class LiveEngine:
                 return data
         return None
 
-    def _parse_decision(self, raw: dict) -> Decision | None:
+    def _parse_decision(self, raw: dict[str, Any]) -> Decision | None:
         """None = invalid, so the caller retries once. Guard-owned fields are dropped, so the
         AI cannot set its own confidence or action."""
         data = {k: v for k, v in raw.items() if k not in _NOT_FROM_AI}

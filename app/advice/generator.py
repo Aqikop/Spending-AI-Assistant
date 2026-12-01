@@ -20,7 +20,6 @@ class LiveAdviceGenerator:
 
     def generate(self, summary: AdviceSummary, vouchers: list[VoucherOut]) -> AdviceDraft:
         """One call through the gateway, schema-checked, one retry on bad JSON, then AIUnavailableError."""
-        ...
 
 
 class ReplayAdviceGenerator:
@@ -28,7 +27,6 @@ class ReplayAdviceGenerator:
 
     def generate(self, summary: AdviceSummary, vouchers: list[VoucherOut]) -> AdviceDraft:
         """Stored first-load advice. Raises AIRequiredError for anything else."""
-        ...
 
 
 def build_advice_generator(run_mode: str) -> AdviceGenerator: ...

@@ -5,10 +5,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from app.domain.models import (
+    CategoryTotalOut,
     LabeledTransaction,
     LabelIn,
     PendingItemOut,
-    CategoryTotalOut,
     ScenarioOut,
     TransactionDetailOut,
     TransactionIn,
@@ -36,7 +36,6 @@ class LabelingService:
     def run_scenario(self, session_id: str, scenario_id: str) -> LabeledTransaction: ...
     def label_transaction(self, session_id: str, txn: TransactionIn) -> LabeledTransaction:
         """Run the chain. Raises AIUnavailableError or AIRequiredError, and saves nothing then."""
-        ...
     def list_transactions(self, session_id: str) -> list[LabeledTransaction]: ...
     def get_transaction_detail(self, session_id: str, transaction_id: str) -> TransactionDetailOut: ...
     def list_pending(self, session_id: str) -> list[PendingItemOut]: ...

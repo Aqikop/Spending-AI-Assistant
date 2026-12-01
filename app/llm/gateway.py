@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from app.domain.errors import AIUnavailableError
 
@@ -30,11 +29,11 @@ class ToolRequest:
 class LLMProvider(Protocol):
     name: str
 
-    def generate_json(self, prompt: str, schema: dict, max_output_tokens: int) -> dict:
+    def generate_json(self, prompt: str, schema: dict[str, Any], max_output_tokens: int) -> dict[str, Any]:
         """Schema mode, no tools. Used for call 2 and for advice."""
         ...
 
-    def generate_step(self, prompt: str, tools: list[dict], max_output_tokens: int) -> str | ToolRequest:
+    def generate_step(self, prompt: str, tools: list[dict[str, Any]], max_output_tokens: int) -> str | ToolRequest:
         """Tools on, no schema. Returns plain text, or a ToolRequest. Used for call 1."""
         ...
 
@@ -45,21 +44,21 @@ class LLMGateway:
         self._cache = cache
         self._budget = budget
 
-    def generate_json(self, prompt: str, schema: dict, cache_key: str) -> dict:
+    def generate_json(self, prompt: str, schema: dict[str, Any], cache_key: str) -> dict[str, Any]:
         return self._run(
             "json:" + cache_key,
             lambda p: p.generate_json(prompt, schema, MAX_OUTPUT_TOKENS),
         )
 
-    def generate_step(self, prompt: str, tools: list[dict], cache_key: str) -> str | ToolRequest:
-        def call(p: LLMProvider) -> dict:
+    def generate_step(self, prompt: str, tools: list[dict[str, Any]], cache_key: str) -> str | ToolRequest:
+        def call(p: LLMProvider) -> dict[str, Any]:
             out = p.generate_step(prompt, tools, MAX_OUTPUT_TOKENS)
             return {"tool": out.name} if isinstance(out, ToolRequest) else {"text": out}
 
         stored = self._run("step:" + cache_key, call)
         return ToolRequest(stored["tool"]) if "tool" in stored else stored["text"]
 
-    def _run(self, key: str, call: Callable[[LLMProvider], dict]) -> dict:
+    def _run(self, key: str, call: Callable[[LLMProvider], dict[str, Any]]) -> dict[str, Any]:
         """cache -> daily cap -> provider chain -> AIUnavailableError."""
         hit = self._cache.get(key)
         if hit is not None:
@@ -69,7 +68,7 @@ class LLMGateway:
         for provider in self._providers:
             try:
                 value = call(provider)
-            except Exception as exc:  # SDK error types differ per provider, so catch at this boundary
+            except Exception as exc:  # noqa: BLE001 — SDK error types differ per provider, catch at this boundary
                 log.warning("provider %s failed: %s", provider.name, exc)
                 continue
             self._cache.put(key, value)

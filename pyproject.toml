@@ -23,3 +23,7 @@ python_version = "3.12"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[[tool.mypy.overrides]]
+module = ["app.api.routes", "app.api.deps", "app.services.*", "app.advice.generator"]
+disable_error_code = ["empty-body"]

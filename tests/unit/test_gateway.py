@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from app.domain.errors import AIUnavailableError
@@ -14,12 +16,12 @@ SCHEMA = {"type": "object"}
 
 class FakeCache:
     def __init__(self) -> None:
-        self.data: dict[str, dict] = {}
+        self.data: dict[str, dict[str, Any]] = {}
 
-    def get(self, key: str) -> dict | None:
+    def get(self, key: str) -> dict[str, dict[str, Any]] | None:
         return self.data.get(key)
 
-    def put(self, key: str, value: dict) -> None:
+    def put(self, key: str, value: dict[str, dict[str, Any]]) -> None:
         self.data[key] = value
 
 
@@ -35,20 +37,21 @@ class FakeBudget:
 
 
 class FakeProvider:
-    def __init__(self, name: str = "p", *, json_out: dict | None = None,
+    def __init__(self, name: str = "p", *, json_out: dict[str, Any] | None = None,
                  step_out: str | ToolRequest = "text", fail: bool = False) -> None:
         self.name = name
         self._json, self._step, self._fail = json_out or {"ok": True}, step_out, fail
-        self.json_calls: list[tuple[str, dict, int]] = []
-        self.step_calls: list[tuple[str, list[dict], int]] = []
+        self.json_calls: list[tuple[str, dict[str, Any], int]] = []
+        self.step_calls: list[tuple[str, list[dict[str, Any]], int]] = []
 
-    def generate_json(self, prompt: str, schema: dict, max_output_tokens: int) -> dict:
+    def generate_json(self, prompt: str, schema: dict[str, Any], max_output_tokens: int) -> dict[str, Any]:
         self.json_calls.append((prompt, schema, max_output_tokens))
         if self._fail:
             raise RuntimeError("boom")
         return self._json
 
-    def generate_step(self, prompt: str, tools: list[dict], max_output_tokens: int) -> str | ToolRequest:
+    def generate_step(self, prompt: str, tools: list[dict[str, Any]], 
+                      max_output_tokens: int) -> str | ToolRequest:
         self.step_calls.append((prompt, tools, max_output_tokens))
         if self._fail:
             raise RuntimeError("boom")

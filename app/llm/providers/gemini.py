@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 from google import genai
 from google.genai import types
@@ -25,7 +26,7 @@ class GeminiProvider:
         self._client = genai.Client(api_key=api_key)
         self._model = model
 
-    def generate_json(self, prompt: str, schema: dict, max_output_tokens: int) -> dict:
+    def generate_json(self, prompt: str, schema: dict[str, Any], max_output_tokens: int) -> dict[str, Any]:
         resp = self._client.models.generate_content(
             model=self._model,
             contents=prompt,
@@ -33,20 +34,22 @@ class GeminiProvider:
                 response_mime_type="application/json",
                 response_schema=schema,
                 max_output_tokens=max_output_tokens,
-            ),
+            )
         )
         text = "".join(p.text for p in _parts(resp) if p.text)
         data = json.loads(text)  # bad JSON raises, the gateway tries the next provider
         if not isinstance(data, dict):
-            raise ValueError("model returned JSON that is not an object")
+            raise TypeError("model returned JSON that is not an object")
         return data
 
-    def generate_step(self, prompt: str, tools: list[dict], max_output_tokens: int) -> str | ToolRequest:
+    def generate_step(self, prompt: str, tools: list[dict[str, Any]], max_output_tokens: int) -> str | ToolRequest:
         resp = self._client.models.generate_content(
             model=self._model,
             contents=prompt,
             config=types.GenerateContentConfig(
-                tools=[types.Tool(function_declarations=tools)],
+                tools=[types.Tool(
+                    function_declarations=[types.FunctionDeclaration(**t) for t in tools]
+                )],
                 max_output_tokens=max_output_tokens,
             ),
         )

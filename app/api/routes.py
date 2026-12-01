@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 
@@ -39,7 +39,8 @@ SessionId = Annotated[str, Depends(get_session_id)]
 Labeling = Annotated[LabelingService, Depends(get_labeling_service)]
 Advice = Annotated[AdviceService, Depends(get_advice_service)]
 Merchants = Annotated[MerchantRepo, Depends(get_merchant_repo)]
-AI_ERRORS = {503: {"model": ErrorOut}}
+
+AI_ERRORS: dict[int | str, dict[str, Any]] = {503: {"model": ErrorOut}}
 
 
 @router.get("/health")
