@@ -40,7 +40,9 @@ _RULES = """Rules:
 - Few senders, or labels that disagree, means a low score. Do not guess.
 - Use "Personal transfer" only when the evidence points to a person, not a shop.
 - Score meaning: 0.80 or more = strong evidence. 0.50 to 0.79 = plausible but thin. Below 0.50 = unsure: set category to null and give 2 or 3 suggested_buttons.
-- You only propose. Code makes the final decision."""
+- You only propose. Code makes the final decision.
+- always give 2 to 3 suggested_buttons, best guess first.
+"""
 
 _TOOL_HINT = (
     "Tool: get_receiver_fingerprint (no arguments, call it at most once). It returns counts of what "
