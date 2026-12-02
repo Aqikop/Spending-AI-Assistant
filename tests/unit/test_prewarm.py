@@ -8,7 +8,13 @@ import pytest
 
 from app.config import get_settings
 from app.domain.categories import Category
-from app.domain.models import AmountFeatures, Decision, EvidenceBundle, TimeFeatures, TransactionBlock
+from app.domain.models import (
+    AmountFeatures,
+    Decision,
+    EvidenceBundle,
+    TimeFeatures,
+    TransactionBlock,
+)
 from app.engines.replay import ReplayEngine
 from scripts import prewarm
 
