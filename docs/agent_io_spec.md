@@ -150,18 +150,20 @@ The engine validates this against the `Decision` schema:
 
 The guard assigns the final level and action. It reads `distinct_senders` and crowd agreement **from the database**, never from the AI's answer. Reason: the AI may answer without calling the tool, but the guard still needs those numbers.
 
-| Rule                                              | Effect                                         |
-| ------------------------------------------------- | ---------------------------------------------- |
-| Score 0.80 or above                               | Candidate for High                             |
-| Score 0.50 to 0.79                                | Medium: `SUGGESTED`                            |
-| Score below 0.50                                  | Low: `UNCLASSIFIED`, category forced to `null` |
-| `distinct_senders` below `MIN_SENDERS_HIGH` (15)  | Capped at Medium                               |
-| Crowd agreement below `MIN_AGREEMENT_HIGH` (0.60) | Capped at Medium (agreement = crowd share of the AI's category) |
-| No crowd data for the receiver                    | Capped at Low                                  |
-| `distinct_senders` below `MIN_SENDERS_ASK` (10)   | Capped at Low (thin crowd data)                |
-| Conflicting crowd labels: top two shares less than `CONFLICT_MARGIN` (0.15) apart | Capped at Low |
+| Rule                                                                              | Effect                                                          |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Score 0.80 or above                                                               | Candidate for High                                              |
+| Score 0.50 to 0.79                                                                | Medium: `SUGGESTED`                                             |
+| Score below 0.50                                                                  | Low: `UNCLASSIFIED`, category forced to `null`                  |
+| `distinct_senders` below `MIN_SENDERS_HIGH` (15)                                  | Capped at Medium                                                |
+| Crowd agreement below `MIN_AGREEMENT_HIGH` (0.60)                                 | Capped at Medium (agreement = crowd share of the AI's category) |
+| No crowd data for the receiver                                                    | Capped at Low                                                   |
+| `distinct_senders` below `MIN_SENDERS_ASK` (10)                                   | Capped at Low (thin crowd data)                                 |
+| Conflicting crowd labels: top two shares less than `CONFLICT_MARGIN` (0.15) apart | Capped at Low                                                   |
 
 All thresholds live in `config.py`. Draft values are tuned on the seed data on Day 4.
+
+Low rebuilds the button when the AI gave none
 
 ---
 
@@ -257,7 +259,7 @@ The old "budget check" step is **out of scope**. Labeled transactions are read b
 | -------------- | -------------- | -------------------------- | --------------------------------------------------------------------------------- |
 | `UNCLASSIFIED` | `USER_LABELED` | The user taps a category   | Saved to user memory                                                              |
 | `UNCLASSIFIED` | `AUTO_LABELED` | Aging, after N days        | Category `Other`, `is_suggested = true`. A user edit then makes it `USER_LABELED` |
-| `AUTO_LABELED` | `USER_LABELED` | The user confirms or edits | `is_suggested` becomes `false`                        |
+| `AUTO_LABELED` | `USER_LABELED` | The user confirms or edits | `is_suggested` becomes `false`                                                    |
 
 ---
 
