@@ -89,7 +89,10 @@ def list_pending(session_id: SessionId, service: Labeling) -> list[PendingItemOu
 
 @router.post("/labels")
 def submit_label(body: LabelIn, session_id: SessionId, service: Labeling) -> LabeledTransaction:
-    return service.apply_user_label(session_id, body)
+    try:
+        return service.apply_user_label(session_id, body)
+    except NotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get("/summary")

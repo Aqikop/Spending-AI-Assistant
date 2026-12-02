@@ -51,7 +51,7 @@ def build(db: Path, handlers: list[Handler] | None = None) -> LabelingService:
     SessionRepo(db).ensure("b")
     return LabelingService(
         chain, TransactionRepo(db), memory, crowd, UserRepo(db),
-        SessionRepo(db), ScenarioRepo(db), MetaRepo(db))
+        SessionRepo(db), ScenarioRepo(db), MetaRepo(db), get_settings())
 
 
 def test_merchant_id_is_a_lookup_exit_and_is_saved(seeded: Path) -> None:
