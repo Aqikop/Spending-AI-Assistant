@@ -8,7 +8,7 @@ import type {
 } from '../types/domain';
 import { DealsTab } from './DealsTab';
 import { FinanceTab } from './FinanceTab';
-import { HistoryTab } from './HistoryTab';
+import { HistoryTab, type HistoryFilterKey } from './HistoryTab';
 import { HomeHeaderAndServices } from './HomeHeaderAndServices';
 import { MeTab } from './MeTab';
 import { RecentTransactionsCard } from './RecentTransactionsCard';
@@ -19,9 +19,13 @@ interface AppTabContentProps {
   transactions: LabeledTransaction[];
   homeFilteredTransactions: LabeledTransaction[];
   adviceData: AdviceResponse | null;
+  adviceMonth: string | null;
   allVouchers: VoucherDisplay[];
   claimedVouchers: Set<string>;
   homeSearch: string;
+  historyFilter: HistoryFilterKey;
+  historyMonth: string;
+  historySearch: string;
   pendingCount: number;
   autoLabeledCount: number;
   userMemoryCount: number;
@@ -29,12 +33,16 @@ interface AppTabContentProps {
   loadingAdvice: boolean;
   resetting: boolean;
   onChangeTab: (tab: AppTab) => void;
+  onHistoryFilterChange: (filter: HistoryFilterKey) => void;
+  onHistoryMonthChange: (month: string) => void;
+  onHistorySearchChange: (q: string) => void;
+  onOpenNeedsReview: () => void;
   onSearchChange: (q: string) => void;
   onNotify: (msg: string) => void;
   onOpenTransfer: () => void;
   onSelectTransaction: (tx: LabeledTransaction) => void;
   onQuickLabel: (transactionId: string, category: Category) => Promise<void>;
-  onRefreshAdvice: () => Promise<void>;
+  onRefreshAdvice: (month?: string) => Promise<void>;
   onToggleClaimVoucher: (voucherId: string) => void;
   onResetSession: () => Promise<void>;
   onSignOut: () => Promise<void>;
@@ -60,7 +68,7 @@ export function AppTabContent(props: AppTabContentProps) {
           onSearchChange={props.onSearchChange}
           pendingCount={props.pendingCount}
           onNotify={props.onNotify}
-          onOpenHistory={() => props.onChangeTab('history')}
+          onOpenHistory={props.onOpenNeedsReview}
           onOpenTransfer={props.onOpenTransfer}
         />
 
@@ -70,7 +78,7 @@ export function AppTabContent(props: AppTabContentProps) {
             pendingCount={props.pendingCount}
             onSelectTransaction={props.onSelectTransaction}
             onQuickLabel={props.onQuickLabel}
-            onOpenHistory={() => props.onChangeTab('history')}
+            onOpenNeedsReview={props.onOpenNeedsReview}
             savingId={props.savingId}
           />
         </div>
@@ -85,10 +93,10 @@ export function AppTabContent(props: AppTabContentProps) {
         {props.pendingCount > 0 && activeTab !== 'history' && (
           <button
             type="button"
-            onClick={() => props.onChangeTab('history')}
+            onClick={props.onOpenNeedsReview}
             className="px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[10.5px] font-semibold cursor-pointer"
           >
-            {props.pendingCount} needs review
+            {props.pendingCount} to classify
           </button>
         )}
       </div>
@@ -105,6 +113,12 @@ export function AppTabContent(props: AppTabContentProps) {
       {activeTab === 'history' && (
         <HistoryTab
           transactions={props.transactions}
+          filter={props.historyFilter}
+          onFilterChange={props.onHistoryFilterChange}
+          selectedMonth={props.historyMonth}
+          onMonthChange={props.onHistoryMonthChange}
+          searchQuery={props.historySearch}
+          onSearchChange={props.onHistorySearchChange}
           onSelectTransaction={props.onSelectTransaction}
           onQuickLabel={props.onQuickLabel}
           savingId={props.savingId}
@@ -114,10 +128,17 @@ export function AppTabContent(props: AppTabContentProps) {
       {activeTab === 'finance' && (
         <FinanceTab
           adviceData={props.adviceData}
+          adviceMonth={props.adviceMonth}
           transactions={props.transactions}
+          monthlyIncome={props.user.monthly_income}
+          claimedVouchers={props.claimedVouchers}
           loading={props.loadingAdvice}
+          savingId={props.savingId}
           onRefreshAdvice={props.onRefreshAdvice}
           onOpenDeals={() => props.onChangeTab('deals')}
+          onToggleClaimVoucher={props.onToggleClaimVoucher}
+          onSelectTransaction={props.onSelectTransaction}
+          onQuickLabel={props.onQuickLabel}
         />
       )}
 
@@ -128,8 +149,8 @@ export function AppTabContent(props: AppTabContentProps) {
           autoLabeledCount={props.autoLabeledCount}
           unclassifiedCount={props.pendingCount}
           onResetSession={props.onResetSession}
-          onSignOut={props.onSignOut}
           resetting={props.resetting}
+          onSignOut={props.onSignOut}
         />
       )}
     </>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ChevronDown, Search, Sparkles } from 'lucide-react';
 import {
   extractYearMonth,
@@ -8,18 +8,29 @@ import {
 import type { Category, LabeledTransaction } from '../types/domain';
 import { TransactionRow } from './TransactionRow';
 
+export type HistoryFilterKey =
+  | 'ALL'
+  | 'NEEDS_REVIEW'
+  | 'SUGGESTED'
+  | 'AUTO_LABELED'
+  | 'USER_LABELED';
+
 interface HistoryTabProps {
   transactions: LabeledTransaction[];
+  filter: HistoryFilterKey;
+  onFilterChange: (filter: HistoryFilterKey) => void;
+  selectedMonth: string;
+  onMonthChange: (month: string) => void;
+  searchQuery: string;
+  onSearchChange: (q: string) => void;
   onSelectTransaction: (tx: LabeledTransaction) => void;
   onQuickLabel: (transactionId: string, category: Category) => Promise<void>;
   savingId: string | null;
 }
 
-type FilterKey = 'ALL' | 'UNCLASSIFIED' | 'SUGGESTED' | 'AUTO_LABELED' | 'USER_LABELED';
-
-const FILTERS: { key: FilterKey; label: string }[] = [
+const FILTERS: { key: HistoryFilterKey; label: string }[] = [
   { key: 'ALL', label: 'All' },
-  { key: 'UNCLASSIFIED', label: 'Needs Review' },
+  { key: 'NEEDS_REVIEW', label: 'Needs Review' },
   { key: 'SUGGESTED', label: 'Suggested' },
   { key: 'AUTO_LABELED', label: 'Auto' },
   { key: 'USER_LABELED', label: 'By You' },
@@ -27,14 +38,16 @@ const FILTERS: { key: FilterKey; label: string }[] = [
 
 export function HistoryTab({
   transactions,
+  filter,
+  onFilterChange,
+  selectedMonth,
+  onMonthChange,
+  searchQuery,
+  onSearchChange,
   onSelectTransaction,
   onQuickLabel,
   savingId,
 }: HistoryTabProps) {
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<FilterKey>('ALL');
-  const [selectedMonth, setSelectedMonth] = useState<string>('');
-
   const availableMonths = useMemo(() => getAvailableYearMonths(transactions), [transactions]);
 
   const activeMonth = useMemo(() => {
@@ -43,19 +56,26 @@ export function HistoryTab({
     return availableMonths[0] ?? 'ALL';
   }, [availableMonths, selectedMonth]);
 
-  const unclassifiedItems = useMemo(
-    () => transactions.filter((t) => t.state === 'UNCLASSIFIED'),
+  const needsReviewItems = useMemo(
+    () =>
+      transactions.filter(
+        (t) => t.state === 'UNCLASSIFIED' || Boolean(t.is_suggested),
+      ),
     [transactions],
   );
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     return transactions.filter((item) => {
       if (activeMonth !== 'ALL' && extractYearMonth(item.transaction.timestamp) !== activeMonth) {
         return false;
       }
-      if (filter === 'SUGGESTED') {
+      if (filter === 'NEEDS_REVIEW') {
+        if (item.state !== 'UNCLASSIFIED' && !item.is_suggested) return false;
+      } else if (filter === 'SUGGESTED') {
         if (!item.is_suggested) return false;
+      } else if (filter === 'AUTO_LABELED') {
+        if (item.state !== 'AUTO_LABELED' || item.is_suggested) return false;
       } else if (filter !== 'ALL' && item.state !== filter) {
         return false;
       }
@@ -66,7 +86,7 @@ export function HistoryTab({
         (item.category ?? 'unclassified').toLowerCase().includes(q)
       );
     });
-  }, [transactions, activeMonth, filter, query]);
+  }, [transactions, activeMonth, filter, searchQuery]);
 
   return (
     <div className="p-4 space-y-3.5">
@@ -75,31 +95,34 @@ export function HistoryTab({
         <Search className="size-4 text-[#797984] shrink-0" />
         <input
           type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search receiver, category, or note..."
           className="w-full text-[12px] text-[#24242c] placeholder:text-[#8d8d99] outline-none bg-transparent"
         />
       </div>
 
-      {/* Review-Later Batch Card */}
-      {unclassifiedItems.length > 0 && (
+      {/* Review Batch Card (includes both UNCLASSIFIED and SUGGESTED items) */}
+      {needsReviewItems.length > 0 && (
         <div className="rounded-2xl bg-[#fff4f8] border border-[#f8d7e6] p-3.5 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#98005c]">
               <Sparkles className="size-3.5" />
-              <span>Review Later Batch ({unclassifiedItems.length})</span>
+              <span>Needs Classification ({needsReviewItems.length})</span>
             </div>
             <button
               type="button"
-              onClick={() => setFilter('UNCLASSIFIED')}
+              onClick={() => {
+                onFilterChange('NEEDS_REVIEW');
+                onMonthChange('ALL');
+              }}
               className="text-[11px] font-bold text-[#ad006c] hover:underline cursor-pointer"
             >
-              Filter queue
+              Show queue
             </button>
           </div>
           <p className="text-[11px] text-[#7a4b66]">
-            Sorted by receivers with the most crowd senders so one tap helps everyone.
+            Includes unclassified and AI-suggested transactions — confirm or pick a category.
           </p>
         </div>
       )}
@@ -112,7 +135,7 @@ export function HistoryTab({
             <button
               key={f.key}
               type="button"
-              onClick={() => setFilter(f.key)}
+              onClick={() => onFilterChange(f.key)}
               className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold transition cursor-pointer ${
                 active
                   ? 'bg-[#ad006c] text-white'
@@ -132,7 +155,7 @@ export function HistoryTab({
             <select
               aria-label="Filter history by month and year"
               value={activeMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
+              onChange={(e) => onMonthChange(e.target.value)}
               className="appearance-none bg-transparent pr-5 py-0.5 font-semibold text-[#4b5668] cursor-pointer outline-none"
             >
               {availableMonths.map((ym) => (
@@ -144,7 +167,9 @@ export function HistoryTab({
             </select>
             <ChevronDown className="pointer-events-none size-3.5 text-[#5b6980] absolute right-0" />
           </div>
-          <span className="text-[#6c7c93]">{filtered.length} transactions</span>
+          <span className="text-[#6c7c93]">
+            {filtered.length === 1 ? '1 transaction' : `${filtered.length} transactions`}
+          </span>
         </div>
 
         {filtered.length === 0 ? (

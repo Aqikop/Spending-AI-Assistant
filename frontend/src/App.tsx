@@ -10,6 +10,7 @@ import {
   submitUserLabel,
 } from './api/spending';
 import { AppTabContent } from './components/AppTabContent';
+import type { HistoryFilterKey } from './components/HistoryTab';
 import { HomePageLayout } from './components/HomePageLayout';
 import { LoginScreen } from './components/LoginScreen';
 import { TransactionDetailSheet } from './components/TransactionDetailSheet';
@@ -29,10 +30,14 @@ export function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [transactions, setTransactions] = useState<LabeledTransaction[]>([]);
   const [adviceData, setAdviceData] = useState<AdviceResponse | null>(null);
+  const [adviceMonth, setAdviceMonth] = useState<string | null>(null);
   const [allVouchers, setAllVouchers] = useState<VoucherDisplay[]>([]);
   const [selectedTx, setSelectedTx] = useState<LabeledTransaction | null>(null);
   const [showTransferPage, setShowTransferPage] = useState(false);
   const [homeSearch, setHomeSearch] = useState('');
+  const [historyFilter, setHistoryFilter] = useState<HistoryFilterKey>('ALL');
+  const [historyMonth, setHistoryMonth] = useState<string>('');
+  const [historySearch, setHistorySearch] = useState('');
   const [savingId, setSavingId] = useState<string | null>(null);
   const [loadingAdvice, setLoadingAdvice] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -50,20 +55,23 @@ export function App() {
   }, [toast]);
 
   const loadWorkspaceData = useCallback(async () => {
-    const [txs, vouchers, advice] = await Promise.all([
+    const [txs, vouchers] = await Promise.all([
       listTransactions(),
       listVouchers(),
-      getSpendingAdvice(false),
     ]);
     setTransactions(txs);
     setAllVouchers(vouchers);
-    setAdviceData(advice);
+    setAdviceData(null);
+    setAdviceMonth(null);
   }, []);
 
   async function handleLogin(phone: string, password: string) {
     const auth = await loginUser(phone, password);
     setSession(auth);
     setActiveTab('home');
+    setHistoryFilter('ALL');
+    setHistoryMonth('');
+    setHistorySearch('');
     setShowTransferPage(false);
     await loadWorkspaceData();
   }
@@ -71,6 +79,8 @@ export function App() {
   async function handleSignOut() {
     await logoutUser();
     setSession(null);
+    setAdviceData(null);
+    setAdviceMonth(null);
     setSelectedTx(null);
     setShowTransferPage(false);
   }
@@ -92,8 +102,6 @@ export function App() {
         }
         return prev;
       });
-      const nextAdvice = await getSpendingAdvice(false);
-      setAdviceData(nextAdvice);
       showToast(`Saved as "${category}" · Remembered for future payments`);
       return refreshedItem;
     } finally {
@@ -115,17 +123,16 @@ export function App() {
         },
       };
     });
-    const nextAdvice = await getSpendingAdvice(false);
-    setAdviceData(nextAdvice);
     return created;
   }
 
-  async function handleRefreshAdvice() {
+  async function handleRefreshAdvice(month?: string) {
     if (!session) return;
     setLoadingAdvice(true);
     try {
-      const nextAdvice = await getSpendingAdvice(true);
+      const nextAdvice = await getSpendingAdvice(true, month);
       setAdviceData(nextAdvice);
+      setAdviceMonth(month ?? null);
       showToast('AI spending advice updated');
     } finally {
       setLoadingAdvice(false);
@@ -143,9 +150,9 @@ export function App() {
       setClaimedVouchers(new Set());
       const freshAuth = await loginUser(session.user.phone_number, '');
       setSession(freshAuth);
-      const nextAdvice = await getSpendingAdvice(false);
-      setAdviceData(nextAdvice);
-      showToast('Demo session reset to initial November data');
+      setAdviceData(null);
+      setAdviceMonth(null);
+      showToast('Demo session reset to initial data');
     } finally {
       setResetting(false);
     }
@@ -166,9 +173,19 @@ export function App() {
   }
 
   const pendingCount = useMemo(
-    () => transactions.filter((t) => t.state === 'UNCLASSIFIED').length,
+    () =>
+      transactions.filter(
+        (t) => t.state === 'UNCLASSIFIED' || Boolean(t.is_suggested),
+      ).length,
     [transactions],
   );
+
+  function handleOpenNeedsReview() {
+    setHistoryFilter('NEEDS_REVIEW');
+    setHistoryMonth('ALL');
+    setHistorySearch('');
+    setActiveTab('history');
+  }
 
   const autoLabeledCount = useMemo(
     () => transactions.filter((t) => t.state === 'AUTO_LABELED').length,
@@ -227,9 +244,13 @@ export function App() {
         transactions={transactions}
         homeFilteredTransactions={homeFilteredTransactions}
         adviceData={adviceData}
+        adviceMonth={adviceMonth}
         allVouchers={allVouchers}
         claimedVouchers={claimedVouchers}
         homeSearch={homeSearch}
+        historyFilter={historyFilter}
+        historyMonth={historyMonth}
+        historySearch={historySearch}
         pendingCount={pendingCount}
         autoLabeledCount={autoLabeledCount}
         userMemoryCount={getSavedUserMemoryCount()}
@@ -237,6 +258,10 @@ export function App() {
         loadingAdvice={loadingAdvice}
         resetting={resetting}
         onChangeTab={setActiveTab}
+        onHistoryFilterChange={setHistoryFilter}
+        onHistoryMonthChange={setHistoryMonth}
+        onHistorySearchChange={setHistorySearch}
+        onOpenNeedsReview={handleOpenNeedsReview}
         onSearchChange={setHomeSearch}
         onNotify={showToast}
         onOpenTransfer={() => setShowTransferPage(true)}

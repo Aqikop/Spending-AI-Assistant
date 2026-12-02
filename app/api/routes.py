@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -111,8 +112,10 @@ def reset_session(session_id: SessionId, service: Labeling) -> None:
 
 
 @router.post("/advice", responses=AI_ERRORS)
-def request_advice(session_id: SessionId, service: Advice) -> AdviceOut:
-    return service.get_advice(session_id)
+def request_advice(session_id: SessionId, service: Advice, month: str | None = None) -> AdviceOut:
+    if month is not None and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
+        raise HTTPException(status_code=422, detail="month must be YYYY-MM")
+    return service.get_advice(session_id, month=month)
 
 
 @router.get("/vouchers")

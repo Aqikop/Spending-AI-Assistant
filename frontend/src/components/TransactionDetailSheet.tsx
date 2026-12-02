@@ -1,11 +1,11 @@
 import { Check, HelpCircle, Sparkles, X } from 'lucide-react';
 import {
   ALLOWED_CATEGORIES,
-  CATEGORY_STYLES,
   formatTxTime,
   formatVnd,
 } from '../constants/categories';
 import type { Category, LabeledTransaction } from '../types/domain';
+import { CategoryBadgeIcon } from './CategoryBadgeIcon';
 
 interface TransactionDetailSheetProps {
   item: LabeledTransaction | null;
@@ -203,20 +203,16 @@ export function TransactionDetailSheet({
             <div className="grid grid-cols-2 gap-2">
               {ALLOWED_CATEGORIES.map((cat) => {
                 const isSelected = category === cat;
-                const style = CATEGORY_STYLES[cat];
                 return (
                   <button
                     key={cat}
                     type="button"
                     disabled={saving}
                     onClick={() => onSelectCategory(transaction.transaction_id, cat)}
-                    className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left text-[11.5px] font-semibold transition cursor-pointer ${getCategoryButtonClass(isSelected)}`}
+                    className={`flex items-center justify-between px-2.5 py-2 rounded-xl border text-left text-[11.5px] font-semibold transition cursor-pointer ${getCategoryButtonClass(isSelected)}`}
                   >
                     <span className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="size-2 rounded-full shrink-0"
-                        style={{ backgroundColor: style.barColor }}
-                      />
+                      <CategoryBadgeIcon category={cat} size="sm" />
                       <span className="truncate">{cat}</span>
                     </span>
                     {isSelected && <Check className="size-3.5 text-[#ad006c] shrink-0" />}

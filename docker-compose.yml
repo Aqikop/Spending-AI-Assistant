@@ -8,7 +8,7 @@ services:
       # Store SQLite in a separate directory so the named volume does not shadow /app/data/seed.
       DB_PATH: /var/lib/momo/app.db
       RUN_MODE: ${RUN_MODE:-replay}
-      LLM_PROVIDER_ORDER: ${LLM_PROVIDER_ORDER:-gemini,bedrock}
+      LLM_PROVIDER_ORDER: ${LLM_PROVIDER_ORDER:-gemini}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
       BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:-}

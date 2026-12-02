@@ -45,7 +45,7 @@ export function TransactionRow({
       );
     }
 
-    if (item.is_suggested || decision?.action === 'SUGGESTED') {
+    if (item.is_suggested && state !== 'USER_LABELED') {
       return (
         <span className="inline-flex items-center gap-1 rounded-[6px] px-2 py-0.5 text-[9px] font-semibold bg-[#fff6e6] text-[#c26e00] border border-[#f5d59c]">
           Suggested: {category} · Edit
@@ -104,25 +104,55 @@ export function TransactionRow({
         </div>
       </button>
 
-      {/* Inline 1-tap candidate chips for UNCLASSIFIED items */}
+      {/* Inline 1-tap candidate chips for UNCLASSIFIED or SUGGESTED items */}
       {state === 'UNCLASSIFIED' &&
         decision &&
         decision.suggested_buttons.length > 0 && (
           <div className="mt-2 pl-[46px] flex flex-wrap gap-1.5">
             {decision.suggested_buttons.map((candidate) => (
+              <button
+                key={candidate}
+                type="button"
+                disabled={saving}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void onQuickLabel(transaction.transaction_id, candidate);
+                }}
+                className="px-2.5 py-1 rounded-full border border-[#ebbfd8] bg-[#fff7fb] hover:bg-[#fdecf6] text-[10px] font-semibold text-[#9e005f] transition cursor-pointer disabled:opacity-50"
+              >
+                {candidate}
+              </button>
+            ))}
+          </div>
+        )}
+
+      {state !== 'UNCLASSIFIED' &&
+        state !== 'USER_LABELED' &&
+        Boolean(item.is_suggested) &&
+        category !== null && (
+          <div className="mt-2 pl-[46px] flex flex-wrap gap-1.5">
             <button
-              key={candidate}
               type="button"
               disabled={saving}
               onClick={(e) => {
                 e.stopPropagation();
-                void onQuickLabel(transaction.transaction_id, candidate);
+                void onQuickLabel(transaction.transaction_id, category);
               }}
-              className="px-2.5 py-1 rounded-full border border-[#ebbfd8] bg-[#fff7fb] hover:bg-[#fdecf6] text-[10px] font-semibold text-[#9e005f] transition cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#f5d59c] bg-[#fff9ef] hover:bg-[#fff2d6] text-[10px] font-semibold text-[#a55b00] transition cursor-pointer disabled:opacity-50"
             >
-              {candidate}
+              <Check className="size-2.5" />
+              Confirm {category}
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenDetail(item);
+              }}
+              className="px-2.5 py-1 rounded-full border border-[#e5e6ee] bg-white hover:bg-[#f7f7fa] text-[10px] font-medium text-[#5d5d6b] transition cursor-pointer"
+            >
+              Change
+            </button>
           </div>
         )}
     </div>

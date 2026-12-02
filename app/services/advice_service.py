@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
 from app.advice.tables import (
@@ -42,13 +42,16 @@ class AdviceService:
         self._settings = settings
         self._meta = meta
 
-    def get_advice(self, session_id: str) -> AdviceOut:
+    def get_advice(self, session_id: str, month: str | None = None) -> AdviceOut:
         """Data check, build table and summary, generate, validate. If validation rejects,
         generate once more, then raise AIUnavailableError."""
-        today = self._meta.demo_today()
-        last = today.replace(day=1) - timedelta(days=1)  # any day of last month
+        ref = self._meta.demo_today()
+        if month is not None:
+            year_s, mon_s = month.split("-", 1)
+            ref = date(int(year_s), int(mon_s), 1)
+        last = ref.replace(day=1) - timedelta(days=1)  # any day of last month
         items = self._transactions.list(session_id)
-        this_month = in_month(items, today.year, today.month)
+        this_month = in_month(items, ref.year, ref.month)
         if not has_enough_data(this_month, self._settings):
             return AdviceOut(status="not_enough_data")
         income = self._users.get_profile(session_id).monthly_income

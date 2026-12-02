@@ -1,18 +1,20 @@
 """Policy guard: the AI proposes, code decides.
 
 Level = the score's level, then lowered by caps read from the database (never from the AI):
-no crowd data, thin crowd data (< MIN_SENDERS_ASK) and conflict cap at Low; fewer than
-MIN_SENDERS_HIGH senders or agreement below MIN_AGREEMENT_HIGH cap at Medium.
-Low forces category = None. A Low result keeps quick-pick buttons where it can: if the AI gave none
-(it is told to leave them empty when its score is 0.50 or more), they are rebuilt from its own
-category and alternatives, then from the crowd's top labels.
+no crowd data, thin crowd data (< MIN_SENDERS_ASK) and conflict cap at Low unless the
+transaction itself carries an explicit non-generic message or name clue, in which case an
+in-band AI proposal is kept at Medium (SUGGESTED) for user review.
+Fewer than MIN_SENDERS_HIGH senders or agreement below MIN_AGREEMENT_HIGH cap at Medium.
+Low forces category = None and rebuilds quick-pick buttons if the AI left none.
 """
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import TYPE_CHECKING
 
-from app.domain.models import CrowdStats, Decision, LabeledTransaction, PipelineContext
+from app.domain.models import CrowdStats, Decision, EvidenceBundle, LabeledTransaction, PipelineContext
 from app.domain.states import Action, Confidence, Source, action_to_state
 
 if TYPE_CHECKING:
@@ -25,6 +27,32 @@ _ACTION = {
     Confidence.MEDIUM: Action.SUGGESTED,
     Confidence.LOW: Action.UNCLASSIFIED,
 }
+
+# Generic default bank/wallet notes that carry no category intent on their own.
+_GENERIC_MESSAGES = frozenset({
+    "",
+    "ck",
+    "chuyen tien",
+    "chuyen khoan",
+    "gui tien",
+    "thanh toan",
+    "transfer",
+    "payment",
+})
+
+
+def _normalize_text(text: str) -> str:
+    decomposed = unicodedata.normalize("NFD", text.replace("đ", "d").replace("Đ", "D"))
+    letters = "".join(c for c in decomposed if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", letters.lower()).split())
+
+
+def has_informative_txn_clue(bundle: EvidenceBundle) -> bool:
+    """True when the transaction has business name clues or a non-generic transfer message."""
+    if bundle.name_clues:
+        return True
+    cleaned = _normalize_text(bundle.transaction.transfer_message_clean)
+    return bool(cleaned) and cleaned not in _GENERIC_MESSAGES
 
 
 def level_from_score(score: float, settings: Settings) -> Confidence:
@@ -55,15 +83,24 @@ def _fallback_buttons(decision: Decision, crowd: CrowdStats | None) -> list[Cate
     return list(dict.fromkeys(picks))[:_MAX_BUTTONS]  # drops repeats, keeps order
 
 
-def apply_guard(decision: Decision, crowd: CrowdStats | None, settings: Settings) -> Decision:
-    """Return a copy with confidence and action set, and the category cleared on Low."""
+def apply_guard(
+    decision: Decision,
+    crowd: CrowdStats | None,
+    settings: Settings,
+    *,
+    has_txn_clue: bool = False,
+) -> Decision:
+    """Return a copy with confidence and action set, keeping explicit txn clues as SUGGESTED."""
     level = level_from_score(decision.confidence_score, settings)
     if (
         crowd is None
         or crowd.distinct_senders < settings.MIN_SENDERS_ASK
         or _is_conflict(crowd, settings)
     ):
-        level = Confidence.LOW
+        if has_txn_clue and level is not Confidence.LOW and decision.category is not None:
+            level = Confidence.MEDIUM
+        else:
+            level = Confidence.LOW
     elif level is Confidence.HIGH:
         shares = crowd.label_distribution
         agreement = shares.get(decision.category, 0.0) if decision.category else 0.0
@@ -115,7 +152,12 @@ class GuardHandler:
         if ctx.bundle is None or ctx.decision is None:
             raise RuntimeError("GuardHandler ran before the evidence and decision handlers")
         stats = self._crowd.get_stats(ctx.session_id, ctx.bundle.transaction.receiver_id)
-        decision = apply_guard(ctx.decision, stats, self._settings)
+        decision = apply_guard(
+            ctx.decision,
+            stats,
+            self._settings,
+            has_txn_clue=has_informative_txn_clue(ctx.bundle),
+        )
         assert decision.action is not None  # apply_guard always sets it
         state, is_suggested = action_to_state(decision.action)
         ctx.decision = decision

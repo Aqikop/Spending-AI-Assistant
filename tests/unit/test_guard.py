@@ -19,7 +19,13 @@ from app.domain.models import (
     TransactionBlock,
 )
 from app.domain.states import Action, Confidence, Source, State
-from app.pipeline.guard import GuardHandler, apply_guard, level_from_score, should_promote
+from app.pipeline.guard import (
+    GuardHandler,
+    apply_guard,
+    has_informative_txn_clue,
+    level_from_score,
+    should_promote,
+)
 from app.repositories.crowd import CrowdRepo
 from tests.unit.factories import make_txn
 
@@ -220,3 +226,27 @@ def test_low_with_nothing_to_suggest_stays_empty() -> None:
 def test_high_and_medium_do_not_get_buttons() -> None:
     assert apply_guard(dec(0.9), CLEAR, S).suggested_buttons == []
     assert apply_guard(dec(0.6), CLEAR, S).suggested_buttons == []
+
+
+def test_txn_clue_keeps_cold_start_and_conflict_at_suggested() -> None:
+    for stats in (None, WEAK, CONFLICTING):
+        out = apply_guard(dec(0.7, C.FOOD_DRINK), stats, S, has_txn_clue=True)
+        assert (out.confidence, out.action, out.category) == (
+            Confidence.MEDIUM, Action.SUGGESTED, C.FOOD_DRINK)
+
+
+def test_has_informative_txn_clue_filters_generic_messages() -> None:
+    for msg in ("", "ck", "chuyen tien", "Chuyển khoản"):
+        c = ctx_for("R1", dec(0.7))
+        assert c.bundle is not None
+        bundle = c.bundle.model_copy(
+            update={"transaction": c.bundle.transaction.model_copy(update={"transfer_message_clean": msg})}
+        )
+        assert not has_informative_txn_clue(bundle)
+
+    c = ctx_for("R1", dec(0.7))
+    assert c.bundle is not None
+    bundle = c.bundle.model_copy(
+        update={"transaction": c.bundle.transaction.model_copy(update={"transfer_message_clean": "pho bo"})}
+    )
+    assert has_informative_txn_clue(bundle)

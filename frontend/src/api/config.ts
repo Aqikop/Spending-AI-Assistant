@@ -4,7 +4,7 @@ import type { ErrorOut } from '../types/domain';
  * Single switch between local mock data and the live FastAPI backend.
  * Flip to false once backend routes in app/api/routes.py are wired up.
  */
-export const USE_MOCK_API = true;
+export const USE_MOCK_API = false;
 
 export class ApiError extends Error {
   status: number;

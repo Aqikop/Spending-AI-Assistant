@@ -1,11 +1,11 @@
 import { Check, CheckCircle2, HelpCircle, Home, RotateCcw, Sparkles } from 'lucide-react';
 import {
   ALLOWED_CATEGORIES,
-  CATEGORY_STYLES,
   formatTxTime,
   formatVnd,
 } from '../constants/categories';
 import type { Category, LabeledTransaction, MccOut } from '../types/domain';
+import { CategoryBadgeIcon } from './CategoryBadgeIcon';
 
 interface TransactionReceiptViewProps {
   result: LabeledTransaction;
@@ -194,7 +194,6 @@ export function TransactionReceiptView({
             <div className="grid grid-cols-2 gap-1.5">
               {ALLOWED_CATEGORIES.map((cat) => {
                 const isSelected = result.category === cat;
-                const style = CATEGORY_STYLES[cat];
                 let buttonClass = 'bg-white border-[#e6e7ee] text-[#353540] hover:bg-[#fcf8fb]';
                 if (isSelected) {
                   buttonClass = 'bg-[#fdecf6] border-[#ad006c] text-[#8d0057]';
@@ -205,12 +204,9 @@ export function TransactionReceiptView({
                     type="button"
                     disabled={savingCategory}
                     onClick={() => void onQuickSelectCategory(transaction.transaction_id, cat)}
-                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-left text-[11px] font-semibold transition cursor-pointer ${buttonClass}`}
+                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-left text-[11px] font-semibold transition cursor-pointer ${buttonClass}`}
                   >
-                    <span
-                      className="size-2 rounded-full shrink-0"
-                      style={{ backgroundColor: style.barColor }}
-                    />
+                    <CategoryBadgeIcon category={cat} size="sm" />
                     <span className="truncate">{cat}</span>
                   </button>
                 );

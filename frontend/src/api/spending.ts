@@ -146,7 +146,10 @@ export async function listVouchers(): Promise<VoucherDisplay[]> {
   return MOCK_VOUCHERS.map(toVoucherDisplay);
 }
 
-export async function getSpendingAdvice(refresh = false): Promise<AdviceResponse> {
+export async function getSpendingAdvice(
+  refresh = false,
+  month?: string,
+): Promise<AdviceResponse> {
   if (!USE_MOCK_API) {
     const [summary, profile, transactions] = await Promise.all([
       listSpendingSummary(),
@@ -154,8 +157,9 @@ export async function getSpendingAdvice(refresh = false): Promise<AdviceResponse
       listTransactions(),
     ]);
 
+    const advicePath = month ? `/advice?month=${encodeURIComponent(month)}` : '/advice';
     try {
-      const adviceOut = await requestJson<AdviceOut>('/advice', { method: 'POST' });
+      const adviceOut = await requestJson<AdviceOut>(advicePath, { method: 'POST' });
       return buildLiveAdviceView(adviceOut, summary, profile, transactions);
     } catch (err) {
       if (err instanceof ApiError && err.status === 503) {

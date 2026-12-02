@@ -13,7 +13,7 @@ interface RecentTransactionsCardProps {
   pendingCount: number;
   onSelectTransaction: (item: LabeledTransaction) => void;
   onQuickLabel: (transactionId: string, category: Category) => Promise<void>;
-  onOpenHistory: () => void;
+  onOpenNeedsReview: () => void;
   savingId: string | null;
 }
 
@@ -22,7 +22,7 @@ export function RecentTransactionsCard({
   pendingCount,
   onSelectTransaction,
   onQuickLabel,
-  onOpenHistory,
+  onOpenNeedsReview,
   savingId,
 }: RecentTransactionsCardProps) {
   const availableMonths = useMemo(() => getAvailableYearMonths(transactions), [transactions]);
@@ -60,11 +60,11 @@ export function RecentTransactionsCard({
         {pendingCount > 0 && (
           <button
             type="button"
-            onClick={onOpenHistory}
+            onClick={onOpenNeedsReview}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#fdecf6] text-[#ad006c] text-[10px] font-bold hover:bg-[#fbd9ee] transition cursor-pointer shrink-0"
           >
             <Sparkles className="size-3" />
-            {pendingCount} to tap
+            {pendingCount} to classify
           </button>
         )}
       </div>

@@ -143,21 +143,6 @@ export function HomeHeaderAndServices({
               </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => onNotify('Linked bank: Vietcombank •••• 6789')}
-            className="pl-3.5 border-l border-[#eeeef2] flex items-center gap-2 shrink-0 cursor-pointer hover:opacity-80"
-          >
-            <div className="size-[24px] rounded-[8px] bg-[#fdecf6] flex items-center justify-center">
-              <img src={FIGMA_ICONS.bank} alt="" className="max-w-none shrink-0" />
-            </div>
-            <div className="text-left leading-tight">
-              <p className="text-[11px] text-[#72727e]">Link</p>
-              <p className="text-[12px] font-semibold text-[#30303b]">bank</p>
-            </div>
-            <img src={FIGMA_ICONS.chevronRight} alt="" className="max-w-none shrink-0 ml-1" />
-          </button>
         </div>
 
         {/* MoMo Services 4x3 Grid */}
