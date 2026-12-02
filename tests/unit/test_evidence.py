@@ -218,10 +218,11 @@ def test_engine_errors_pass_through(builder: EvidenceBundleBuilder) -> None:
 def service(db: Path, engine: FakeEngine) -> LabelingService:
     memory, crowd, txns = MemoryRepo(db), CrowdRepo(db), TransactionRepo(db)
     SessionRepo(db).ensure("s")
-    chain = build_chain(Settings(_env_file=None), engine,  # type: ignore[call-arg]
-                        EvidenceBundleBuilder(txns, UserRepo(db)), MerchantRepo(db), memory, crowd)
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+    chain = build_chain(settings, engine, EvidenceBundleBuilder(txns, UserRepo(db)),
+                        MerchantRepo(db), memory, crowd)
     return LabelingService(chain, txns, memory, crowd, UserRepo(db), SessionRepo(db),
-                           ScenarioRepo(db), MetaRepo(db))
+                           ScenarioRepo(db), MetaRepo(db), settings)
 
 
 def test_chain_without_engine_stays_deterministic(db: Path) -> None:

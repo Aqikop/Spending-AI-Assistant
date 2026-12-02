@@ -45,6 +45,7 @@ def get_labeling_service() -> LabelingService:
     )
     return LabelingService(
         handlers, transactions, memory, crowd, users, SessionRepo(), ScenarioRepo(), MetaRepo(),
+        settings,
     )
 
 
@@ -52,9 +53,10 @@ def get_advice_service() -> AdviceService:
     settings = get_settings()
     return AdviceService(
         TransactionRepo(), UserRepo(), VoucherRepo(),
-        build_advice_generator(settings.RUN_MODE), settings,
+        build_advice_generator(settings.RUN_MODE), settings, MetaRepo(),
     )
 
+
 def get_merchant_repo() -> MerchantRepo:
-     return MerchantRepo()
+    return MerchantRepo()
 
