@@ -1,5 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Search, Sparkles } from 'lucide-react';
+import { ChevronDown, Search, Sparkles } from 'lucide-react';
+import {
+  extractYearMonth,
+  formatYearMonthLabel,
+  getAvailableYearMonths,
+} from '../constants/categories';
 import type { Category, LabeledTransaction } from '../types/domain';
 import { TransactionRow } from './TransactionRow';
 
@@ -28,6 +33,15 @@ export function HistoryTab({
 }: HistoryTabProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterKey>('ALL');
+  const [selectedMonth, setSelectedMonth] = useState<string>('');
+
+  const availableMonths = useMemo(() => getAvailableYearMonths(transactions), [transactions]);
+
+  const activeMonth = useMemo(() => {
+    if (selectedMonth === 'ALL') return 'ALL';
+    if (selectedMonth && availableMonths.includes(selectedMonth)) return selectedMonth;
+    return availableMonths[0] ?? 'ALL';
+  }, [availableMonths, selectedMonth]);
 
   const unclassifiedItems = useMemo(
     () => transactions.filter((t) => t.state === 'UNCLASSIFIED'),
@@ -37,6 +51,9 @@ export function HistoryTab({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return transactions.filter((item) => {
+      if (activeMonth !== 'ALL' && extractYearMonth(item.transaction.timestamp) !== activeMonth) {
+        return false;
+      }
       if (filter === 'SUGGESTED') {
         if (!item.is_suggested) return false;
       } else if (filter !== 'ALL' && item.state !== filter) {
@@ -49,7 +66,7 @@ export function HistoryTab({
         (item.category ?? 'unclassified').toLowerCase().includes(q)
       );
     });
-  }, [transactions, filter, query]);
+  }, [transactions, activeMonth, filter, query]);
 
   return (
     <div className="p-4 space-y-3.5">
@@ -111,7 +128,22 @@ export function HistoryTab({
       {/* Filtered Transactions */}
       <div className="bg-white rounded-2xl px-3.5 py-2 shadow-[0_2px_10px_rgba(20,20,30,0.03)]">
         <div className="flex items-center justify-between py-2 border-b border-[#f1f1f6] text-[11px]">
-          <span className="font-semibold text-[#4b5668]">November 2026</span>
+          <div className="relative inline-flex items-center">
+            <select
+              aria-label="Filter history by month and year"
+              value={activeMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="appearance-none bg-transparent pr-5 py-0.5 font-semibold text-[#4b5668] cursor-pointer outline-none"
+            >
+              {availableMonths.map((ym) => (
+                <option key={ym} value={ym}>
+                  {formatYearMonthLabel(ym)}
+                </option>
+              ))}
+              <option value="ALL">All months</option>
+            </select>
+            <ChevronDown className="pointer-events-none size-3.5 text-[#5b6980] absolute right-0" />
+          </div>
           <span className="text-[#6c7c93]">{filtered.length} transactions</span>
         </div>
 
