@@ -2,13 +2,24 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
+from app.advice.tables import (
+    build_advice_summary,
+    build_category_table,
+    has_enough_data,
+    in_month,
+    unclassified_share,
+)
+from app.advice.validator import validate_advice
+from app.domain.errors import AIUnavailableError
 from app.domain.models import AdviceOut, ProfileIn, ProfileOut, VoucherOut
 
 if TYPE_CHECKING:
     from app.advice.generator import AdviceGenerator
     from app.config import Settings
+    from app.repositories.meta import MetaRepo
     from app.repositories.transactions import TransactionRepo
     from app.repositories.users import UserRepo
     from app.repositories.vouchers import VoucherRepo
@@ -22,18 +33,44 @@ class AdviceService:
         vouchers: VoucherRepo,
         generator: AdviceGenerator,
         settings: Settings,
+        meta: MetaRepo,
     ) -> None:
         self._transactions = transactions
         self._users = users
         self._vouchers = vouchers
         self._generator = generator
         self._settings = settings
+        self._meta = meta
 
     def get_advice(self, session_id: str) -> AdviceOut:
         """Data check, build table and summary, generate, validate. If validation rejects,
         generate once more, then raise AIUnavailableError."""
-        """Implement advice/tables.py and advice validator.py to complete this function"""
-        raise NotImplementedError("WP7")
+        today = self._meta.demo_today()
+        last = today.replace(day=1) - timedelta(days=1)  # any day of last month
+        items = self._transactions.list(session_id)
+        this_month = in_month(items, today.year, today.month)
+        if not has_enough_data(this_month, self._settings):
+            return AdviceOut(status="not_enough_data")
+        income = self._users.get_profile(session_id).monthly_income
+        table = build_category_table(this_month, in_month(items, last.year, last.month), income)
+        summary = build_advice_summary(income, table, unclassified_share(this_month))
+        vouchers = self._vouchers.list_all()
+        for _ in range(2):
+            draft = self._generator.generate(summary, vouchers)
+            if not validate_advice(draft, summary, vouchers, self._settings):
+                why = {p.voucher_id: p.why for p in draft.vouchers}
+                return AdviceOut(
+                    status="ok",
+                    table=table,
+                    cut_categories=draft.cut_categories,
+                    advice=draft.advice,
+                    management_tips=draft.management_tips,
+                    vouchers=[
+                        v.model_copy(update={"why": why[v.voucher_id]})
+                        for v in vouchers if v.voucher_id in why
+                    ],
+                )
+        raise AIUnavailableError("advice failed validation twice")
 
     def list_vouchers(self) -> list[VoucherOut]:
         return self._vouchers.list_all()
