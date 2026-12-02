@@ -22,7 +22,7 @@ from app.pipeline.guard import GuardHandler, apply_guard, level_from_score, shou
 from app.repositories.crowd import CrowdRepo
 from tests.unit.factories import make_txn
 
-S = Settings(_env_file=None)  # type: ignore[call-arg]
+S = Settings(_env_file=None) # type: ignore[call-arg]  # pydantic-settings private kwarg, mypy plugin synthesizes __init__ from fields only
 
 # Shapes of the seed's scenario receivers (data/seed/crowd_aggregates.json), shares rounded.
 CLEAR = CrowdStats(distinct_senders=38, label_distribution={
