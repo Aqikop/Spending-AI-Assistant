@@ -9,6 +9,7 @@ import pytest
 from app.config import Settings
 from app.domain.categories import Category as C
 from app.domain.models import (
+    Alternative,
     AmountFeatures,
     CrowdStats,
     Decision,
@@ -180,3 +181,42 @@ def test_handler_treats_an_unknown_receiver_as_cold_start(handler: GuardHandler)
     ctx = ctx_for("BANK_970441_0911222333", dec(0.9))
     handler.handle(ctx)
     assert ctx.result is not None and ctx.result.state is State.UNCLASSIFIED
+
+
+# --- Low keeps quick-pick buttons (the prompt tells the AI to leave them empty at 0.50+) ---
+
+def _alt(category: C, score: float) -> Alternative:
+    return Alternative(category=category, score=score)
+
+
+def test_low_without_buttons_gets_the_ais_pick_and_alternatives() -> None:
+    d = dec(0.85).model_copy(update={"alternatives": [
+        _alt(C.PERSONAL_TRANSFER, 0.05), _alt(C.SHOPPING, 0.10)]})
+    out = apply_guard(d, None, S)  # no crowd data: Low
+    assert out.category is None
+    assert out.suggested_buttons == [C.FOOD_DRINK, C.SHOPPING, C.PERSONAL_TRANSFER]
+
+
+def test_low_buttons_fall_back_to_the_crowds_top_labels() -> None:
+    out = apply_guard(dec(0.85, category=None), WEAK, S)  # 6 senders: Low
+    assert out.suggested_buttons == [C.PERSONAL_TRANSFER, C.FOOD_DRINK, C.SHOPPING]
+
+
+def test_low_buttons_have_no_repeats_and_at_most_three() -> None:
+    d = dec(0.85).model_copy(update={"alternatives": [_alt(C.FOOD_DRINK, 0.9)]})
+    out = apply_guard(d, CLEAR.model_copy(update={"distinct_senders": 5}), S)
+    assert out.suggested_buttons == [C.FOOD_DRINK, C.PERSONAL_TRANSFER, C.SHOPPING]
+
+
+def test_low_keeps_the_ais_own_buttons() -> None:
+    d = dec(0.3, category=None).model_copy(update={"suggested_buttons": [C.SHOPPING]})
+    assert apply_guard(d, None, S).suggested_buttons == [C.SHOPPING]
+
+
+def test_low_with_nothing_to_suggest_stays_empty() -> None:
+    assert apply_guard(dec(0.85, category=None), None, S).suggested_buttons == []
+
+
+def test_high_and_medium_do_not_get_buttons() -> None:
+    assert apply_guard(dec(0.9), CLEAR, S).suggested_buttons == []
+    assert apply_guard(dec(0.6), CLEAR, S).suggested_buttons == []

@@ -3,7 +3,9 @@
 Level = the score's level, then lowered by caps read from the database (never from the AI):
 no crowd data, thin crowd data (< MIN_SENDERS_ASK) and conflict cap at Low; fewer than
 MIN_SENDERS_HIGH senders or agreement below MIN_AGREEMENT_HIGH cap at Medium.
-Low forces category = None.
+Low forces category = None. A Low result keeps quick-pick buttons where it can: if the AI gave none
+(it is told to leave them empty when its score is 0.50 or more), they are rebuilt from its own
+category and alternatives, then from the crowd's top labels.
 """
 
 from __future__ import annotations
@@ -39,6 +41,20 @@ def _is_conflict(crowd: CrowdStats, settings: Settings) -> bool:
     return len(top) == 2 and round(top[0] - top[1], 4) < settings.CONFLICT_MARGIN
 
 
+_MAX_BUTTONS = 3  # the tap prompt shows at most this many candidates
+
+
+def _fallback_buttons(decision: Decision, crowd: CrowdStats | None) -> list[Category]:
+    """Candidates for a Low result the AI left without buttons: its pick, its alternatives by
+    score, then the crowd's labels by share. Never invents a category, so it can be empty."""
+    ranked = sorted(decision.alternatives, key=lambda a: -a.score)
+    picks = [decision.category] if decision.category else []
+    picks += [a.category for a in ranked]
+    if crowd is not None:
+        picks += sorted(crowd.label_distribution, key=lambda c: -crowd.label_distribution[c])
+    return list(dict.fromkeys(picks))[:_MAX_BUTTONS]  # drops repeats, keeps order
+
+
 def apply_guard(decision: Decision, crowd: CrowdStats | None, settings: Settings) -> Decision:
     """Return a copy with confidence and action set, and the category cleared on Low."""
     level = level_from_score(decision.confidence_score, settings)
@@ -57,9 +73,11 @@ def apply_guard(decision: Decision, crowd: CrowdStats | None, settings: Settings
         ):
             level = Confidence.MEDIUM
     category = None if level is Confidence.LOW else decision.category
-    return decision.model_copy(
-        update={"confidence": level, "action": _ACTION[level], "category": category}
-    )
+    update: dict[str, object] = {
+        "confidence": level, "action": _ACTION[level], "category": category}
+    if level is Confidence.LOW and not decision.suggested_buttons:
+        update["suggested_buttons"] = _fallback_buttons(decision, crowd)
+    return decision.model_copy(update=update)
 
 
 def should_promote(stats: CrowdStats, category: Category, settings: Settings) -> bool:
