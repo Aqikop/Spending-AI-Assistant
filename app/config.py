@@ -38,8 +38,9 @@ class Settings(BaseSettings):
     SCORE_MEDIUM: float = Field(default=0.50, ge=0, le=1)
     MIN_SENDERS_HIGH: int = Field(default=15, ge=0)
     MIN_AGREEMENT_HIGH: float = Field(default=0.60, ge=0, le=1)
-    # shortcut: added by C for WP4, A to reconcile. Reasons: fewer senders than this is always Low
-    # (makes the weak scenario a code decision); the spec says "conflicting" with no number.
+    # Low-confidence caps (agreed A+C): fewer senders than MIN_SENDERS_ASK is always Low,
+    # so the weak scenario is a code decision; top two shares closer than CONFLICT_MARGIN
+    # count as conflicting.
     MIN_SENDERS_ASK: int = Field(default=10, ge=0)
     CONFLICT_MARGIN: float = Field(default=0.15, ge=0, le=1)
  
