@@ -9,7 +9,6 @@ import type {
 import { DealsTab } from './DealsTab';
 import { FinanceTab } from './FinanceTab';
 import { HistoryTab } from './HistoryTab';
-import { HomeExtras } from './HomeExtras';
 import { HomeHeaderAndServices } from './HomeHeaderAndServices';
 import { MeTab } from './MeTab';
 import { RecentTransactionsCard } from './RecentTransactionsCard';
@@ -65,22 +64,14 @@ export function AppTabContent(props: AppTabContentProps) {
           onOpenTransfer={props.onOpenTransfer}
         />
 
-        <div className="px-4 pt-4 space-y-4">
+        <div className="px-4 pt-4 pb-6">
           <RecentTransactionsCard
             transactions={props.homeFilteredTransactions}
             pendingCount={props.pendingCount}
             onSelectTransaction={props.onSelectTransaction}
             onQuickLabel={props.onQuickLabel}
             onOpenHistory={() => props.onChangeTab('history')}
-            onOpenTransfer={props.onOpenTransfer}
             savingId={props.savingId}
-          />
-
-          <HomeExtras
-            onOpenFinance={() => props.onChangeTab('finance')}
-            onOpenDeals={() => props.onChangeTab('deals')}
-            onNotify={props.onNotify}
-            recommendedVouchers={props.adviceData?.vouchers ?? []}
           />
         </div>
       </>
@@ -123,11 +114,10 @@ export function AppTabContent(props: AppTabContentProps) {
       {activeTab === 'finance' && (
         <FinanceTab
           adviceData={props.adviceData}
+          transactions={props.transactions}
           loading={props.loadingAdvice}
           onRefreshAdvice={props.onRefreshAdvice}
           onOpenDeals={() => props.onChangeTab('deals')}
-          claimedVouchers={props.claimedVouchers}
-          onToggleClaimVoucher={props.onToggleClaimVoucher}
         />
       )}
 
