@@ -5,16 +5,19 @@ ctx.result (the chain stops) or returns ctx unchanged for the next one.
 """
  
 from __future__ import annotations
- 
+
 from typing import TYPE_CHECKING, Protocol
- 
+
 from app.domain.models import LabeledTransaction, PipelineContext
+from app.pipeline.evidence import DecisionHandler, EvidenceHandler
+from app.pipeline.guard import GuardHandler
 from app.pipeline.memory import UserMemoryHandler
 from app.pipeline.router import RouterHandler
- 
+
 if TYPE_CHECKING:
     from app.config import Settings
     from app.engines.base import DecisionEngine
+    from app.pipeline.evidence import EvidenceBundleBuilder
     from app.repositories.crowd import CrowdRepo
     from app.repositories.memory import MemoryRepo
     from app.repositories.merchants import MerchantRepo
@@ -34,16 +37,17 @@ class ChainIncompleteError(RuntimeError):
 def build_chain(
     settings: Settings,
     engine: DecisionEngine | None,
-    builder: object | None,
+    builder: EvidenceBundleBuilder | None,
     merchants: MerchantRepo,
     memory: MemoryRepo,
     crowd: CrowdRepo,
 ) -> list[Handler]:
-    """M1: deterministic handlers only. engine, builder, crowd and settings are taken now so
-    callers do not change when M2 appends the rest:
-        EvidenceHandler(builder), DecisionHandler(engine), GuardHandler(crowd, settings)
-    TODO(M2): type builder as EvidenceBundleBuilder and drop the Nones."""
-    return [RouterHandler(merchants), UserMemoryHandler(memory)]
+    """Router, User memory, then (when an engine and builder are given) Evidence, Decision, Guard.
+    Without them the chain is deterministic only, and an unknown P2P ends in ChainIncompleteError."""
+    handlers: list[Handler] = [RouterHandler(merchants), UserMemoryHandler(memory)]
+    if engine is not None and builder is not None:
+        handlers.extend([EvidenceHandler(builder), DecisionHandler(engine), GuardHandler(crowd, settings)])
+    return handlers
  
  
 def run_chain(ctx: PipelineContext, handlers: list[Handler]) -> LabeledTransaction:

@@ -32,6 +32,7 @@ class AdviceService:
     def get_advice(self, session_id: str) -> AdviceOut:
         """Data check, build table and summary, generate, validate. If validation rejects,
         generate once more, then raise AIUnavailableError."""
+        """Implement advice/tables.py and advice validator.py to complete this function"""
         raise NotImplementedError("WP7")
 
     def list_vouchers(self) -> list[VoucherOut]:

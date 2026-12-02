@@ -7,7 +7,9 @@ from fastapi import Request, Response
 
 from app.advice.generator import build_advice_generator
 from app.config import get_settings
+from app.engines.factory import build_engine
 from app.pipeline.chain import build_chain
+from app.pipeline.evidence import EvidenceBundleBuilder
 from app.repositories.crowd import CrowdRepo
 from app.repositories.memory import MemoryRepo
 from app.repositories.merchants import MerchantRepo
@@ -35,11 +37,14 @@ def get_session_id(request: Request, response: Response) -> str:
 
 
 def get_labeling_service() -> LabelingService:
-    memory, crowd = MemoryRepo(), CrowdRepo()
-    handlers = build_chain(get_settings(), None, None, MerchantRepo(), memory, crowd)
+    settings = get_settings()
+    transactions, memory, crowd, users = TransactionRepo(), MemoryRepo(), CrowdRepo(), UserRepo()
+    handlers = build_chain(
+        settings, build_engine(settings.RUN_MODE), EvidenceBundleBuilder(transactions, users),
+        MerchantRepo(), memory, crowd,
+    )
     return LabelingService(
-        handlers, TransactionRepo(), memory, crowd, UserRepo(), SessionRepo(), ScenarioRepo(),
-        MetaRepo(),
+        handlers, transactions, memory, crowd, users, SessionRepo(), ScenarioRepo(), MetaRepo(),
     )
 
 
@@ -49,3 +54,7 @@ def get_advice_service() -> AdviceService:
         TransactionRepo(), UserRepo(), VoucherRepo(),
         build_advice_generator(settings.RUN_MODE), settings,
     )
+
+def get_merchant_repo() -> MerchantRepo:
+     return MerchantRepo()
+
