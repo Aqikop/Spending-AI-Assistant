@@ -1,0 +1,43 @@
+{
+  "transaction_id": "TXN_SCENARIO_COLD_START",
+  "category": null,
+  "confidence_score": 0.35,
+  "reason": "The transfer message is generic and there is no crowd data or specific name clues to determine the category.",
+  "clues_used": [
+    {
+      "clue": "message_keywords",
+      "detail": "Transfer message is generic chuyen khoan",
+      "weight": "weak"
+    },
+    {
+      "clue": "name_clue",
+      "detail": "Receiver name NGUYEN VAN PHUC is a personal name",
+      "weight": "weak"
+    }
+  ],
+  "alternatives": [
+    {
+      "category": "Personal transfer",
+      "score": 0.4
+    },
+    {
+      "category": "Food & Drink",
+      "score": 0.2
+    }
+  ],
+  "suggested_buttons": [
+    "Personal transfer",
+    "Food & Drink",
+    "Other"
+  ],
+  "used_tool": true,
+  "tool_trace": [
+    {
+      "tool": "get_receiver_fingerprint",
+      "result_summary": "no crowd data"
+    }
+  ],
+  "proposed_action": null,
+  "confidence": null,
+  "action": null
+}
