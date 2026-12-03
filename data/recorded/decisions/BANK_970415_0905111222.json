@@ -1,0 +1,43 @@
+{
+  "transaction_id": "TXN_SCENARIO_WEAK",
+  "category": "Personal transfer",
+  "confidence_score": 0.45,
+  "reason": "The transfer message is generic and the receiver has a personal name with no clear business context, but the account type hint is personal.",
+  "clues_used": [
+    {
+      "clue": "name_clue",
+      "detail": "Receiver name is HOANG VAN NAM, indicating a personal recipient",
+      "weight": "supporting"
+    },
+    {
+      "clue": "message_keywords",
+      "detail": "Transfer message is generic 'chuyen tien'",
+      "weight": "weak"
+    }
+  ],
+  "alternatives": [
+    {
+      "category": "Food & Drink",
+      "score": 0.2
+    },
+    {
+      "category": "Shopping",
+      "score": 0.2
+    }
+  ],
+  "suggested_buttons": [
+    "Personal transfer",
+    "Food & Drink",
+    "Shopping"
+  ],
+  "used_tool": true,
+  "tool_trace": [
+    {
+      "tool": "get_receiver_fingerprint",
+      "result_summary": "6 senders found"
+    }
+  ],
+  "proposed_action": null,
+  "confidence": null,
+  "action": null
+}

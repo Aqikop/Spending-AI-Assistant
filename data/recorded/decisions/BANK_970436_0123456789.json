@@ -1,0 +1,38 @@
+{
+  "transaction_id": "TXN_SCENARIO_CLEAR",
+  "category": "Food & Drink",
+  "confidence_score": 0.85,
+  "reason": "The crowd data shows 71 percent Food & Drink labels with typical amounts matching this transaction, and the transfer happened during lunchtime.",
+  "clues_used": [
+    {
+      "clue": "crowd_labels",
+      "detail": "71 percent of 38 senders labeled this receiver as Food & Drink",
+      "weight": "strong"
+    },
+    {
+      "clue": "time_and_amount",
+      "detail": "Amount 45000 is within the typical range of 30000 to 60000 and time is during the 12 PM meal window",
+      "weight": "strong"
+    }
+  ],
+  "alternatives": [
+    {
+      "category": "Personal transfer",
+      "score": 0.15
+    }
+  ],
+  "suggested_buttons": [
+    "Food & Drink",
+    "Personal transfer"
+  ],
+  "used_tool": true,
+  "tool_trace": [
+    {
+      "tool": "get_receiver_fingerprint",
+      "result_summary": "38 senders found"
+    }
+  ],
+  "proposed_action": null,
+  "confidence": null,
+  "action": null
+}

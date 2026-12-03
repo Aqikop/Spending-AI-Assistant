@@ -1,0 +1,47 @@
+{
+  "transaction_id": "TXN_SCENARIO_CONFLICTING",
+  "category": null,
+  "confidence_score": 0.35,
+  "reason": "The transfer message is generic and crowd labels are split evenly between Food & Drink, Shopping, and Personal transfer.",
+  "clues_used": [
+    {
+      "clue": "message_keywords",
+      "detail": "Transfer message is generic 'ck'",
+      "weight": "strong"
+    },
+    {
+      "clue": "crowd_labels",
+      "detail": "Split distribution across Food & Drink, Shopping, and Personal transfer",
+      "weight": "supporting"
+    }
+  ],
+  "alternatives": [
+    {
+      "category": "Food & Drink",
+      "score": 0.35
+    },
+    {
+      "category": "Shopping",
+      "score": 0.3
+    },
+    {
+      "category": "Personal transfer",
+      "score": 0.25
+    }
+  ],
+  "suggested_buttons": [
+    "Food & Drink",
+    "Shopping",
+    "Personal transfer"
+  ],
+  "used_tool": true,
+  "tool_trace": [
+    {
+      "tool": "get_receiver_fingerprint",
+      "result_summary": "30 senders found"
+    }
+  ],
+  "proposed_action": null,
+  "confidence": null,
+  "action": null
+}

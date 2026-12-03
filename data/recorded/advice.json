@@ -1,0 +1,22 @@
+{
+  "cut_categories": [
+    "Food & Drink",
+    "Shopping",
+    "Personal transfer"
+  ],
+  "advice": "Your total spent this month was 5635000 out of your 8000000 monthly income, with Food & Drink reaching 1000000 and Shopping increasing by 0.5.",
+  "management_tips": [
+    "Set a monthly budget cap for Shopping since it increased significantly.",
+    "Monitor your Food & Drink expenses to keep them aligned with your savings goals."
+  ],
+  "vouchers": [
+    {
+      "voucher_id": "VCH_FOOD_01",
+      "why": "Helps reduce your spending on dining out."
+    },
+    {
+      "voucher_id": "VCH_SHOP_01",
+      "why": "Saves money on your online shopping purchases."
+    }
+  ]
+}
