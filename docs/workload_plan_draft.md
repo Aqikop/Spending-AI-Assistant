@@ -1,6 +1,6 @@
 # MoMo Auto Spending Categorization: Workload Plan (Draft v1)
 
-Status: draft, Nov 26, 2026. Built from `Workflow_draft.md` (this replaces `architecture.md` as the architecture and flow document), `tech_stack_and_conventions.md`, `agent_io_spec.md` and `agent_context.md`.
+Status: draft, Nov 26, 2026. Built from `Workflow_draft.md` (the architecture and flow document), `tech_stack_and_conventions.md`, `agent_io_spec.md` and `agent_context.md`.
 
 Deadline: qualifying round closes **Thu Dec 3**. Plan: feature freeze Tue Dec 1, submit Wed Dec 2 evening, Dec 3 is buffer only.
 

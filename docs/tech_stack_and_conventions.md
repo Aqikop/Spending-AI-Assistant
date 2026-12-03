@@ -1,6 +1,6 @@
 # MoMo Auto Spending Categorization: Tech Stack and Conventions (Draft v1)
 
-> Companion to `agent_context.md`, `agent_io_spec.md` and `Workflow_draft.md` (which replaces `architecture.md`). Matches `workload_plan_draft.md`. Covers the tech stack, design patterns, folder layout and codebase rules. All data is simulated for the contest demo.
+> Companion to `agent_context.md`, `agent_io_spec.md` and `Workflow_draft.md` (the architecture and flow document). Matches `workload_plan_draft.md`. Covers the tech stack, design patterns, folder layout and codebase rules. All data is simulated for the contest demo.
 
 ---
 
