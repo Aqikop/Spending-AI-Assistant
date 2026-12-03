@@ -113,3 +113,31 @@ def test_replay_returns_the_recorded_draft(tmp_path: Path) -> None:
 def test_replay_without_a_recording_raises_ai_required(tmp_path: Path) -> None:
     with pytest.raises(AIRequiredError):
         ReplayAdviceGenerator(tmp_path).generate(SUMMARY, VOUCHERS)
+
+
+def test_invalidate_drops_cached_draft_for_fresh_call() -> None:
+    from app.llm.budget import DailyBudget
+    from app.llm.cache import ResponseCache
+    from app.llm.gateway import LLMGateway
+
+    calls = 0
+
+    class StubProvider:
+        name = "stub"
+
+        def generate_json(self, prompt: str, schema: dict[str, Any], max_output_tokens: int) -> dict[str, Any]:
+            nonlocal calls
+            calls += 1
+            return dict(GOOD)
+
+        def generate_step(self, prompt: str, tools: list[dict[str, Any]], max_output_tokens: int) -> str:
+            return ""
+
+    gw = LLMGateway([StubProvider()], ResponseCache(), DailyBudget(10))
+    live_gen = LiveAdviceGenerator(gw)
+    live_gen.generate(SUMMARY, VOUCHERS)
+    live_gen.generate(SUMMARY, VOUCHERS)
+    assert calls == 1  # cached hit
+    live_gen.invalidate(SUMMARY, VOUCHERS)
+    live_gen.generate(SUMMARY, VOUCHERS)
+    assert calls == 2  # fresh call after invalidate

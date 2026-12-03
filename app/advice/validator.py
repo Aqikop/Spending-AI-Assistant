@@ -21,6 +21,8 @@ def _number_problems(text: str, summary: AdviceSummary) -> list[str]:
         abs(r.change_vs_last_month) * 100 for r in rows if r.change_vs_last_month is not None
     ]
     percents += [r.share_of_income * 100 for r in rows] + [summary.unclassified_share * 100]
+    if summary.total_spent:
+        percents += [r.total / summary.total_spent * 100 for r in rows]
     if summary.monthly_income:
         percents.append(summary.total_spent / summary.monthly_income * 100)
     amounts = {summary.monthly_income, summary.total_spent, *(r.total for r in rows)}

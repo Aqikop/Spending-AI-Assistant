@@ -58,6 +58,7 @@ class AdviceService:
         table = build_category_table(this_month, in_month(items, last.year, last.month), income)
         summary = build_advice_summary(income, table, unclassified_share(this_month))
         vouchers = self._vouchers.list_all()
+        invalidate = getattr(self._generator, "invalidate", None)
         for _ in range(2):
             draft = self._generator.generate(summary, vouchers)
             if not validate_advice(draft, summary, vouchers, self._settings):
@@ -73,6 +74,8 @@ class AdviceService:
                         for v in vouchers if v.voucher_id in why
                     ],
                 )
+            if callable(invalidate):
+                invalidate(summary, vouchers)
         raise AIUnavailableError("advice failed validation twice")
 
     def list_vouchers(self) -> list[VoucherOut]:

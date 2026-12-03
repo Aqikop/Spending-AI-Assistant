@@ -87,6 +87,10 @@ class LiveAdviceGenerator:
     def __init__(self, gateway: LLMGateway) -> None:
         self._gateway = gateway
 
+    def invalidate(self, summary: AdviceSummary, vouchers: list[VoucherOut]) -> None:
+        """Drop cached draft when business validation rejects it so retries hit the model."""
+        self._gateway.invalidate_json(_cache_key(summary, vouchers))
+
     def generate(self, summary: AdviceSummary, vouchers: list[VoucherOut]) -> AdviceDraft:
         max_vouchers = get_settings().ADVICE_MAX_VOUCHERS
         schema = _schema([v.voucher_id for v in vouchers])

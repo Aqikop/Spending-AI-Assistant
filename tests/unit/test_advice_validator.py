@@ -65,3 +65,8 @@ def test_wrong_amount_is_rejected_both_separator_styles() -> None:
 
 def test_text_with_no_numbers_passes() -> None:
     assert check(draft(advice="Cook at home more often.", cut=[])) == []
+
+
+def test_share_of_spending_percentage_passes() -> None:
+    # Food & Drink is 1,000,000 out of 5,000,000 total_spent (20%), Housing is 40%
+    assert check(draft(advice="Housing is 40% of your spending.")) == []

@@ -50,6 +50,9 @@ class LLMGateway:
             lambda p: p.generate_json(prompt, schema, MAX_OUTPUT_TOKENS),
         )
 
+    def invalidate_json(self, cache_key: str) -> None:
+        self._cache.delete("json:" + cache_key)
+
     def generate_step(self, prompt: str, tools: list[dict[str, Any]], cache_key: str) -> str | ToolRequest:
         def call(p: LLMProvider) -> dict[str, Any]:
             out = p.generate_step(prompt, tools, MAX_OUTPUT_TOKENS)
