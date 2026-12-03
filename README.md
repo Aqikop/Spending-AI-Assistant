@@ -1,6 +1,6 @@
 # MoMo Auto Spending Categorization
 
-Assigns a spending category to every MoMo payment, so users can track their budget without tagging by hand. Built for the MoMo TechDay 2026 Tech Contest. Read-only: it never moves money.
+Assigns a spending category to every MoMo payment, so users can track their budget without tagging by hand. Built for the MoMo TechDay 2026 Tech Contest. Team: D8S (TD26-V99AER). Read-only: it never moves money.
 
 Most payments carry a merchant ID or an MCC code, and a lookup labels them. The hard case is a personal QR or P2P transfer with neither. Only that case goes to the AI. The AI proposes a category, then code decides whether to trust it.
 
@@ -111,8 +111,8 @@ The project is released under the MIT License (see [LICENSE](LICENSE)).
 
 ## AI tools used
 
-- **AI in the product:** Google Gemini, through the `google-genai` client. Model id: `[TEAM: fill in the GEMINI_MODEL value used for the recordings]`.
-- **AI coding assistants used while building:** `[TEAM: list each tool, for example Claude, and what it was used for]`.
+- **AI in the product:** Google Gemini, through the `google-genai` client. Model id: `gemini-3.5-flash-lite` (the `GEMINI_MODEL` value used for the recordings).
+- **AI coding assistants used while building:** Claude (web version) and Gemini (Antigravity agent), used to help write and review code, tests and documentation.
 
 ## Repository map
 
