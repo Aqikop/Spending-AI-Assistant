@@ -1,6 +1,6 @@
 # MoMo Auto Spending Categorization Agent: Input/Output Spec (Draft v2)
 
-> Companion to `agent_context.md`, `Workflow_draft.md` (replaces `architecture.md`), `tech_stack_and_conventions.md` and `workload_plan_draft.md`. This file records the contract for the AI decision step: what goes in, what the AI returns, and what the code turns it into. All data is simulated for the contest demo.
+> Companion to `agent_context.md`, `Workflow_draft.md` (the architecture and flow document), `tech_stack_and_conventions.md` and `workload_plan_draft.md`. This file records the contract for the AI decision step: what goes in, what the AI returns, and what the code turns it into. All data is simulated for the contest demo.
 > 
 > v2 aligns this file with the decisions already applied in the other docs. See section 9 for the list of changes from v1.
 

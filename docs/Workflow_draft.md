@@ -1,6 +1,6 @@
 # MoMo Auto Spending Categorization: Workflow Draft
 
-Status: draft, Nov 26, 2026. Companion to `agent_context.md`, `agent_io_spec.md` and `architecture.md`. All data is simulated.
+Status: draft, Nov 26, 2026. Companion to `agent_context.md`, `agent_io_spec.md` and `tech_stack_and_conventions.md`. All data is simulated.
 
 Items marked **[Confirm]** are my suggestions that your teammate has not approved yet.
 

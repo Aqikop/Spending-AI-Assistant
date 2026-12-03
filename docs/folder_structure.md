@@ -35,11 +35,11 @@ momo-autolabel/
 ```
 api -> services -> pipeline / engines / advice -> domain / repositories
                                   |
-                                  '-> llm (only engines/live.py and advice/advisor.py)
+                                  '-> llm (only engines/live.py and advice/generator.py)
 ```
 
 1. Imports point inward only. `domain` imports nothing from the other app packages.
-2. `domain`, `pipeline/evidence.py` functions and `advice/summary.py` are pure. No I/O, no SDK, no database.
+2. `domain`, `pipeline/evidence.py` functions and `advice/tables.py` are pure. No I/O, no SDK, no database.
 3. Only `llm/providers/` imports a provider SDK (Gemini, boto3). Every model call goes through `LLMGateway`.
 4. Only `engines/factory.py` reads `RUN_MODE`.
 5. Only `pipeline/guard.py` sets the final state of a labeled transaction. The AI proposes, code decides.
@@ -47,7 +47,7 @@ api -> services -> pipeline / engines / advice -> domain / repositories
 7. Every per-session read and write takes `session_id`.
 8. Files stay under about 300 lines. Split before they grow past it.
 
-Note: the tech stack says `llm` is used only by `engines/live.py`. Flow 2 adds a second user, `advice/generator.py`. This is a small addition to the approved design **[Confirm]**.
+Note: the tech stack says `llm` is used only by `engines/live.py`. Flow 2 adds a second user, `advice/generator.py`. This is a small addition to the approved design, now built.
 
 ---
 
@@ -103,7 +103,7 @@ There is no rules engine. When the AI is unavailable, nothing is labeled.
 
 Model IDs and limits live in `config.py`, never in these files.
 
-### 3.6 `app/advice/`: Flow 2 building blocks (owner C, `advisor.py` owner A)
+### 3.6 `app/advice/`: Flow 2 building blocks (owner C, `generator.py` owner A)
 
 | File           | Contains                                                                                                                         | Pure? |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----- |
@@ -111,7 +111,7 @@ Model IDs and limits live in `config.py`, never in these files.
 | `validator.py` | Checks on the AI answer: categories allowed and cuttable, voucher ids on the list, at most 3 vouchers, numbers match the summary | Yes   |
 | `generator.py` | The AI call for advice and voucher picks, through `LLMGateway`. One retry, then "AI unavailable"                                 | No    |
 
-Fixed costs (not cuttable): Housing & Rent, Bills & Utilities, Health & Education **[Confirm]**.
+Fixed costs (not cuttable): Housing & Rent, Bills & Utilities, Health & Education.
 
 ### 3.7 `app/domain/`: types only, no I/O (owner A)
 
@@ -203,10 +203,12 @@ Each build step starts from a failing test and ends when it passes.
 | `README.md`                     | Index                                                      |
 | `agent_context.md`              | Problem, goal, transaction groups, original workflow       |
 | `agent_io_spec.md`              | Evidence bundle, decision output, categories, thresholds   |
-| `Workflow_draft.md`             | Current architecture and flow (replaces `architecture.md`) |
+| `Workflow_draft.md`             | Architecture and flow: Flow 1 labeling, Flow 2 advice      |
 | `tech_stack_and_conventions.md` | Stack, rules, API contract and stubs                       |
-| `workload_plan_draft.md`        | Roles, milestones, day-by-day plan                         |
+| `workload_plan_draft.md`        | Roles, milestones, day-by-day plan (historical)            |
 | `folder_structure.md`           | This file                                                  |
+| `ec2_deploy.md`                 | Deploy on one small VM with Docker Compose and nginx       |
+| `auth_and_profile_proposal.md`  | Notes on login and profile endpoints for the frontend      |
 
 ---
 
@@ -217,7 +219,7 @@ Each build step starts from a failing test and ends when it passes.
 | A new route                     | `api/routes.py`, calling one service method. Add its models to `domain/models.py` first          |
 | A new category                  | `domain/categories.py` only. Nothing else lists categories. Update `agent_io_spec.md`            |
 | A new guard rule or threshold   | Rule in `pipeline/guard.py`, value in `config.py` and `.env.example`. Add a unit test            |
-| A new AI tool                   | Function plus entry in `llm/tools.py`. State the reason first, it is outside the approved design |
+| A new AI tool                   | Function plus entry in `engines/tools.py`. State the reason first, it is outside the approved design |
 | A new LLM provider              | `llm/providers/`, added to `LLM_PROVIDER_ORDER`. Never import its SDK elsewhere                  |
 | A new database table            | `repositories/db.py` schema plus a repo class. Per-session tables take `session_id`              |
 | A new seed receiver or merchant | `data/seed/`, then rerun `scripts/seed.py`                                                       |
